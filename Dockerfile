@@ -8,14 +8,16 @@ RUN apt-get update \
 	&& apt-get install -y --no-install-recommends python3 make g++ git ca-certificates \
 	&& rm -rf /var/lib/apt/lists/*
 
-COPY package.json ./
+COPY package.json package-lock.json ./
 RUN npm install
 
 COPY . .
 
 # Vite/vike n'injectent les variables VITE_* dans le bundle client qu'au moment du build : elles doivent être fournies ici (via --build-arg) et pas seullement au conteneur runtime
 ARG VITE_LEGAL_TERMS_LINK
-ENV VITE_LEGAL_TERMS_LINK=${VITE_LEGAL_TERMS_LINK}
+ARG VITE_DEFAULT_LANGUAGE
+ENV VITE_LEGAL_TERMS_LINK=${VITE_LEGAL_TERMS_LINK} \
+	VITE_DEFAULT_LANGUAGE=${VITE_DEFAULT_LANGUAGE}
 
 RUN npm run build && npm prune --omit=dev
 
@@ -24,13 +26,16 @@ FROM node:24-bookworm-slim AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 
+ARG VITE_DEFAULT_LANGUAGE
+ENV VITE_DEFAULT_LANGUAGE=${VITE_DEFAULT_LANGUAGE}
+
 RUN apt-get update \
 	&& apt-get install -y --no-install-recommends curl \
 	&& rm -rf /var/lib/apt/lists/*
 
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
-COPY package.json ./
+COPY package.json package-lock.json ./
 COPY server ./server
 COPY public ./public
 COPY avatars ./avatars

@@ -28,6 +28,7 @@ services:
       dockerfile: Dockerfile
       args:
         - VITE_LEGAL_TERMS_LINK=${VITE_LEGAL_TERMS_LINK}
+        - VITE_DEFAULT_LANGUAGE=${VITE_DEFAULT_LANGUAGE}
     restart: unless-stopped
     env_file: .env
     environment:

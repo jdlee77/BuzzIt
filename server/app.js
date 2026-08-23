@@ -49,6 +49,10 @@ const demarrerServeur = async () => {
 	}
 	const hoteWs = hote.replace(/^https:\/\//, 'wss://').replace(/^http:\/\//, 'ws://')
 	const langues = ['fr', 'en', 'it', 'de', 'es']
+	let langueParDefaut = 'fr'
+	if (process.env.VITE_DEFAULT_LANGUAGE && langues.includes(process.env.VITE_DEFAULT_LANGUAGE)) {
+		langueParDefaut = process.env.VITE_DEFAULT_LANGUAGE
+	}
 	let db
 	const db_port = parseInt(process.env.DB_PORT) || 6379
 	if (production) {
@@ -205,7 +209,7 @@ const demarrerServeur = async () => {
 	}
 	
 	app.get('/', async (req, res, next) => {
-		let langue = 'fr'
+		let langue = langueParDefaut
 		if (req.session.hasOwnProperty('langue') && req.session.langue !== '') {
 			langue = req.session.langue
 		}
@@ -234,7 +238,7 @@ const demarrerServeur = async () => {
 
 	app.get('/c/:salle', async (req, res, next) => {
 		if (!req.session.identifiant) return res.redirect('/')
-		let langue = 'fr'
+		let langue = langueParDefaut
 		if (req.session.hasOwnProperty('langue') && req.session.langue !== '') {
 			langue = req.session.langue
 		}
@@ -273,7 +277,7 @@ const demarrerServeur = async () => {
 			req.session.identifiant = identifiant
 			req.session.nom = ''
 			req.session.avatar = 'avatar1.png'
-			req.session.langue = 'fr'
+			req.session.langue = langueParDefaut
 			req.session.role = 'joueur'
 			req.session.salle = salle
 			req.session.salles = []
@@ -335,8 +339,8 @@ const demarrerServeur = async () => {
 			await db.HSET('salles:' + salle, ['identifiant', req.session.identifiant, 'titre', titre, 'statut', '', 'donnees', JSON.stringify(donnees), 'date', date])
 			req.session.nom = ''
 			req.session.avatar = ''
-			if (req.session.langue === '' || req.session.langue === undefined) {
-				req.session.langue = 'fr'
+			if (!req.session.langue || req.session.langue === '') {
+				req.session.langue = langueParDefaut
 			}
 			req.session.role = 'animateur'
 			req.session.salle = ''

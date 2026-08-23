@@ -33,6 +33,7 @@ SESSION_DURATION (durée de la session de connexion des utilisateurs en millisec
 COOKIE_SECURE (cookie de session en Secure + SameSite=None en production / 0 ou 1 / 1 par défaut / mettre à 0 uniquement pour tester en HTTP local avec Docker)
 AUTHORIZED_DOMAINS (domaines autorisés pour api serveur. ex : ladigitale.dev,example.com / par défaut *)
 VITE_LEGAL_TERMS_LINK (lien vers les mentions légales)
+VITE_DEFAULT_LANGUAGE (de, en, es, fr ou it / fr par défaut)
 UMAMI_SCRIPT_URL (lien vers le script fourni par Umami pour l'analyse de trafic)
 UMAMI_WEBSITE_ID (id de site sur le serveur Umami)
 ```
