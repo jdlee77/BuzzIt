@@ -23,12 +23,6 @@ import { randomBytes } from 'crypto'
 import { renderPage, createDevMiddleware } from 'vike/server'
 
 const production = process.env.NODE_ENV === 'production'
-
-if (!process.env.SESSION_KEY || process.env.SESSION_KEY.trim() === '') {
-	console.error('ERREUR : la variable d\'environnement SESSION_KEY est manquante ou vide. Le serveur ne peut pas démarrer.')
-	process.exit(1)
-}
-
 let cluster = false
 if (production) {
 	cluster = parseInt(process.env.NODE_CLUSTER) === 1
@@ -36,7 +30,12 @@ if (production) {
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const root = `${__dirname}/..`
 
-const demarrerServeur = async () => {
+demarrerServeur().catch((err) => {
+	console.error('Démarrage du serveur impossible :', err && err.stack ? err.stack : err)
+	process.exit(1)
+})
+
+async function demarrerServeur () {
 	const app = express()
 	app.use(compression())
 	const httpServer = createServer(app)
@@ -73,7 +72,7 @@ const demarrerServeur = async () => {
 		}).connect()
 	}
 	const cookieSecurise = parseInt(process.env.COOKIE_SECURE) !== 0
-	let storeOptions, cookie, dureeSession, domainesAutorises
+	let storeOptions, cookie, dureeSession
 	if (production) {
 		storeOptions = {
 			host: process.env.DB_HOST,
@@ -113,12 +112,6 @@ const demarrerServeur = async () => {
 		dureeSession = 864000000 //3600 * 24 * 10 * 1000
 	}
 	const sessionMiddleware = session(sessionOptions)
-
-	if (production && process.env.AUTHORIZED_DOMAINS) {
-		domainesAutorises = process.env.AUTHORIZED_DOMAINS.split(',')
-	} else {
-		domainesAutorises = hote
-	}
 
 	let earlyHints103 = false
 	if (process.env.EARLY_HINTS && parseInt(process.env.EARLY_HINTS) === 1) {
@@ -194,7 +187,7 @@ const demarrerServeur = async () => {
 	)
 	app.use(express.json({ limit: '10mb' }))
 	app.use(sessionMiddleware)
-	app.use(cors({ origin: domainesAutorises }))
+	app.use(cors({ origin: hote }))
 	app.use('/api/', limiteApi)
 	if (parseInt(process.env.REVERSE_PROXY) !== 1 || !production) {
 		app.use('/avatars', express.static('avatars'))
@@ -452,7 +445,6 @@ const demarrerServeur = async () => {
 			if (extension === '.jpg' || extension === '.jpeg') {
 				try {
 					const bufferOptimise = await sharp(chemin, { failOnError: false })
-						.withMetadata()
 						.rotate()
 						.jpeg({
 							quality: 90,
@@ -470,7 +462,7 @@ const demarrerServeur = async () => {
 			} else if (extension === '.png') {
 				try {
 					const bufferOptimise = await sharp(chemin, { failOnError: false })
-						.withMetadata()
+						.rotate()
 						.resize(300, 320)
 						.toBuffer()
 					if (!bufferOptimise) return res.status(500).send('erreur')
@@ -491,12 +483,11 @@ const demarrerServeur = async () => {
 	})
 
 	const port = process.env.PORT || 3000
-	httpServer.listen(port)
 
 	const io = new Server(httpServer, {
 		wsEngine: eiows.Server,
 		cors: {
-			origin: hoteWs
+			origin: hote
 		},
 		pingInterval: 120000,
     	pingTimeout: 100000,
@@ -505,7 +496,15 @@ const demarrerServeur = async () => {
 		perMessageDeflate: false
 	})
 	if (cluster === true) {
-		io.adapter(createAdapter())
+		if (typeof process.send !== 'function') {
+			console.error('NODE_CLUSTER=1 mais le processus n\'a pas de canal IPC : adaptateur cluster ignoré.')
+		} else {
+			try {
+				io.adapter(createAdapter())
+			} catch (err) {
+				console.error('Adaptateur cluster non installé : ' + err.message)
+			}
+		}
 	}
 	const wrap = middleware => (socket, next) => middleware(socket.request, {}, next)
 	io.use(wrap(sessionMiddleware))
@@ -904,6 +903,8 @@ const demarrerServeur = async () => {
 		})
 	})
 
+	httpServer.listen(port)
+
 	const verifierAdmin = (req, salle) => {
 		const session = req.session
 		return session && session.role === 'animateur' && Array.isArray(session.salles) && session.salles.includes(salle)
@@ -942,5 +943,3 @@ const demarrerServeur = async () => {
 		})
 	}).single('fichier')
 }
-
-demarrerServeur()
