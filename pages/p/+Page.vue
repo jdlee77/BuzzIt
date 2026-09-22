@@ -123,9 +123,9 @@
 
 		<Message :message="message" @elementPrecedent="definirElementPrecedent" @fermer="fermerMessage" v-if="message !== ''" />
 
-		<Chargement v-if="chargement" />
+		<Chargement :chargement="chargement" />
 
-		<ChargementPage v-if="chargementPage" />
+		<ChargementPage :chargement="chargementPage" />
 	</div>
 	<div id="page" v-else>
 		<div id="conteneur" class="salle-fermee banni">

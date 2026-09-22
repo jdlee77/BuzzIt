@@ -148,7 +148,7 @@ input,
 
 .ascenseur {
 	scrollbar-color: rgba(0, 0, 0, 0.5) transparent;
-	scrollbar-width: thin;
+	scrollbar-width: auto;
 	outline: 0
 }
 
@@ -390,6 +390,10 @@ main {
 .fondu-enter-from,
 .fondu-leave-to {
 	opacity: 0;
+}
+
+.fondu-leave-active {
+	pointer-events: none;
 }
 
 /* Modale
