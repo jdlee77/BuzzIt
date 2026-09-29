@@ -1,28 +1,49 @@
+import js from '@eslint/js'
 import pluginVue from 'eslint-plugin-vue'
-import skipFormatting from '@vue/eslint-config-prettier/skip-formatting'
+import stylistic from '@stylistic/eslint-plugin'
+import globals from 'globals'
 
 export default [
 	{
 		name: 'app/files-to-ignore',
-		ignores: ['**/dist/**', '**/dist-ssr/**', 'static/**', 'public/js/**'],
+		ignores: ['**/dist/**', '**/dist-ssr/**', 'static/**', 'public/**', '_resources/**']
 	},
+	js.configs.recommended,
 	...pluginVue.configs['flat/essential'],
-	skipFormatting,
 	{
 		files: ['**/*.{js,mjs,vue}'],
 		languageOptions: {
 			globals: {
+				...globals.browser,
 				app_version: 'readonly',
 				QRCode: 'readonly'
 			},
-			ecmaVersion: 'latest',
+			ecmaVersion: 'latest'
 		},
 		rules: {
 			'no-prototype-builtins': 'off',
-			'indent': ['error', 'tab'],
+			'@stylistic/indent': ['error', 'tab', { SwitchCase: 0 }],
 			'no-tabs': 'off',
 			'no-console': process.env.NODE_ENV === 'production' ? 'error' : 'off',
-			'no-debugger': process.env.NODE_ENV === 'production' ? 'error' : 'off',
-		},
+			'no-debugger': process.env.NODE_ENV === 'production' ? 'error' : 'off'
+		}
 	},
+	{
+		plugins: {
+			'@stylistic': stylistic
+		},
+		rules: {
+			'@stylistic/space-before-function-paren': ['error', 'always'],
+			'@stylistic/comma-dangle': ['error', 'never'],
+			'@stylistic/quotes': ['error', 'single', { avoidEscape: false }]
+		}
+	},
+	{
+		files: ['*.config.{js,mjs,cjs}', 'server/**/*.js', 'renderer/+onRenderHtml.js'],
+		languageOptions: {
+			globals: {
+				...globals.node
+			}
+		}
+	}
 ]

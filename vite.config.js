@@ -17,7 +17,7 @@ export default {
 	},
 	server: {
 		watch: {
-			ignored: ["**/avatars/**"],
+			ignored: ['**/avatars/**']
 		}
 	},
 	build: {

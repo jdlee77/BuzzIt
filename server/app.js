@@ -162,12 +162,12 @@ async function demarrerServeur () {
 	if (process.env.UMAMI_SCRIPT_URL && process.env.UMAMI_SCRIPT_URL !== '') {
 		const umamiScriptUrl = new URL(process.env.UMAMI_SCRIPT_URL)
 		domaineUmami = umamiScriptUrl.protocol + '//' + umamiScriptUrl.hostname
-		scriptSrc = ["'self'", domaineUmami]
+		scriptSrc = ['\'self\'', domaineUmami]
 	} else {
-		scriptSrc = ["'self'"]
+		scriptSrc = ['\'self\'']
 	}
 	if (!production) {
-		scriptSrc.push("'unsafe-inline'")
+		scriptSrc.push('\'unsafe-inline\'')
 	}
 	let hoteVite = 'ws://localhost:24678'
 	if (production) {
@@ -177,11 +177,11 @@ async function demarrerServeur () {
 	app.use(
 		helmet.contentSecurityPolicy({
 			directives: {
-				"default-src": ["'self'", "https:"],
-				"connect-src": ["'self'", hoteWs, hoteVite, ...(domaineUmami ? [domaineUmami] : [])],
-				"script-src": scriptSrc,
-				"media-src": ["'self'", "data:"],
-				"frame-ancestors": ["'self'", 'https://ladigitale.dev', 'https://digipad.app', 'https://digiwall.app']
+				'default-src': ['\'self\'', 'https:'],
+				'connect-src': ['\'self\'', hoteWs, hoteVite, ...(domaineUmami ? [domaineUmami] : [])],
+				'script-src': scriptSrc,
+				'media-src': ['\'self\'', 'data:'],
+				'frame-ancestors': ['\'self\'', 'https://ladigitale.dev', 'https://digipad.app', 'https://digiwall.app']
 			}
 		})
 	)
@@ -490,8 +490,8 @@ async function demarrerServeur () {
 			origin: hote
 		},
 		pingInterval: 120000,
-    	pingTimeout: 100000,
-    	maxHttpBufferSize: 1e7,
+		pingTimeout: 100000,
+		maxHttpBufferSize: 1e7,
 		cookie: false,
 		perMessageDeflate: false
 	})

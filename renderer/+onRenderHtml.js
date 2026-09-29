@@ -73,7 +73,7 @@ const render = async (pageContext) => {
 			</body>
 		</html>`
 
-  	return {
-    	documentHtml
-  	}
+	return {
+		documentHtml
+	}
 }
