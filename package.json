@@ -1,6 +1,6 @@
 {
   "name": "digibuzzer",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "homepage": "https://digibuzzer.app",
   "repository": {
     "type": "git",
@@ -17,7 +17,9 @@
     "prod": "npm run build && npm run server:prod",
     "build": "vike build",
     "server": "nodemon --watch server ./server/app.js",
-    "server:prod": "cross-env NODE_ENV=production node ./server/app.js"
+    "server:prod": "cross-env NODE_ENV=production node ./server/app.js",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix"
   },
   "type": "module",
   "dependencies": {
@@ -56,11 +58,12 @@
     "vue-i18n": "^10.0.8"
   },
   "devDependencies": {
-    "@vue/eslint-config-prettier": "^10.2.0",
+    "@eslint/js": "^10.0.1",
+    "@stylistic/eslint-plugin": "^5.10.0",
     "eslint": "^10.0.2",
     "eslint-plugin-vue": "^10.8.0",
-    "nodemon": "^3.1.14",
-    "prettier": "^3.8.1"
+    "globals": "^17.12.0",
+    "nodemon": "^3.1.14"
   },
   "optionalDependencies": {
     "bufferutil": "^4.1.0",
