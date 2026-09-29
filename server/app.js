@@ -46,8 +46,17 @@ async function demarrerServeur () {
 	} else if (process.env.PORT) {
 		hote = 'http://localhost:' + process.env.PORT
 	}
+	let origineAutorisee
+	try {
+		origineAutorisee = new URL(hote).origin
+	} catch {
+		throw new Error('DOMAIN manquante ou invalide dans les variables d\'environnement (ex. : https://digibuzzer.app). Arrêt du serveur.')
+	}
 	const hoteWs = hote.replace(/^https:\/\//, 'wss://').replace(/^http:\/\//, 'ws://')
 	const langues = ['fr', 'en', 'it', 'de', 'es']
+	const longueurMaxTitre = 300
+	const longueurMaxNom = 100
+	const longueurMaxTexte = 5000
 	let langueParDefaut = 'fr'
 	if (process.env.VITE_DEFAULT_LANGUAGE && langues.includes(process.env.VITE_DEFAULT_LANGUAGE)) {
 		langueParDefaut = process.env.VITE_DEFAULT_LANGUAGE
@@ -120,7 +129,10 @@ async function demarrerServeur () {
 
 	cron.schedule('59 23 * * Saturday', async () => {
 		try {
-			const salles = await db.KEYS('salles:*')
+			const salles = []
+			for await (const cles of db.scanIterator({ MATCH: 'salles:*', COUNT: 100 })) {
+				salles.push(...cles)
+			}
 			const promesses = salles.map(async (salle) => {
 				try {
 					const salleExiste = await db.EXISTS(salle)
@@ -142,6 +154,11 @@ async function demarrerServeur () {
 		} catch (err) {
 			console.error('Erreur cron : ', err.message)
 		}
+		try {
+			await nettoyerAvatars()
+		} catch (err) {
+			console.error('Erreur cron avatars : ', err.message)
+		}
 	})
 
 	const limiteApi = rateLimit({
@@ -153,9 +170,21 @@ async function demarrerServeur () {
 			sendCommand: (...args) => db.sendCommand(args),
 			prefix: 'rl-api:'
 		}),
-		skipSuccessfulRequests: true,
-		validate: { trustProxy: false }
+		skipSuccessfulRequests: true
 	})
+
+	const creerLimite = (prefixe) => rateLimit({
+		windowMs: 15 * 60 * 1000,
+		limit: 100,
+		standardHeaders: 'draft-7',
+		legacyHeaders: false,
+		store: new RateLimitRedisStore({
+			sendCommand: (...args) => db.sendCommand(args),
+			prefix: prefixe
+		})
+	})
+	const limiteCreation = creerLimite('rl-creation:')
+	const limiteTeleversement = creerLimite('rl-televersement:')
 
 	let scriptSrc
 	let domaineUmami = null
@@ -173,7 +202,19 @@ async function demarrerServeur () {
 	if (production) {
 		hoteVite = ''
 	}
-	app.set('trust proxy', true)
+	let trustProxy = process.env.TRUST_PROXY
+	if (trustProxy === undefined || trustProxy.trim() === '') {
+		trustProxy = 1
+	} else if (trustProxy.trim() === 'true') {
+		trustProxy = true
+	} else if (trustProxy.trim() === 'false') {
+		trustProxy = false
+	} else if (/^\d+$/.test(trustProxy.trim())) {
+		trustProxy = parseInt(trustProxy.trim())
+	} else {
+		trustProxy = trustProxy.trim()
+	}
+	app.set('trust proxy', trustProxy)
 	app.use(
 		helmet.contentSecurityPolicy({
 			directives: {
@@ -185,9 +226,9 @@ async function demarrerServeur () {
 			}
 		})
 	)
-	app.use(express.json({ limit: '10mb' }))
+	app.use(express.json({ limit: '100kb' }))
 	app.use(sessionMiddleware)
-	app.use(cors({ origin: hote }))
+	app.use(cors({ origin: origineAutorisee }))
 	app.use('/api/', limiteApi)
 	if (parseInt(process.env.REVERSE_PROXY) !== 1 || !production) {
 		app.use('/avatars', express.static('avatars'))
@@ -306,7 +347,7 @@ async function demarrerServeur () {
 		res.status(statusCode).send(body)
 	})
 
-	app.post('/api/creer-salle', async (req, res) => {
+	app.post('/api/creer-salle', limiteCreation, async (req, res) => {
 		if (!req.session.identifiant) {
 			const identifiant = 'u' + Math.random().toString(16).slice(3)
 			req.session.identifiant = identifiant
@@ -315,6 +356,7 @@ async function demarrerServeur () {
 			req.session.salles = []
 		}
 		const titre = req.body.titre
+		if (!verifierChaine(titre, longueurMaxTitre)) return res.status(400).send('erreur')
 		const salle = randomBytes(8).toString('hex')
 		const date = dayjs().format()
 		try {
@@ -350,10 +392,12 @@ async function demarrerServeur () {
 		const identifiant = req.body.identifiant
 		if (!req.session.identifiant || req.session.identifiant !== identifiant) return res.status(403).send('non_autorise')
 		const salle = req.body.salle
+		if (!verifierAdmin(req, salle)) return res.status(403).send('non_autorise')
 		try {
 			const salleExiste = await db.EXISTS('salles:' + salle)
 			if (salleExiste === 0) return res.status(404).send('erreur')
 			const titre = req.body.titre
+			if (!verifierChaine(titre, longueurMaxTitre)) return res.status(400).send('erreur')
 			await db.HSET('salles:' + salle, 'titre', titre)
 			res.status(200).send('titre_modifie')
 		} catch (err) {
@@ -366,6 +410,7 @@ async function demarrerServeur () {
 		const identifiant = req.body.identifiant
 		if (!req.session.identifiant || req.session.identifiant !== identifiant) return res.status(403).send('non_autorise')
 		const salle = req.body.salle
+		if (!verifierAdmin(req, salle)) return res.status(403).send('non_autorise')
 		try {
 			const salleExiste = await db.EXISTS('salles:' + salle)
 			if (salleExiste === 0) return res.status(404).send('erreur')
@@ -399,10 +444,7 @@ async function demarrerServeur () {
 	app.post('/api/modifier-informations', (req, res) => {
 		const nom = req.body.nom
 		const avatar = req.body.avatar
-		if (typeof nom !== 'string' || typeof avatar !== 'string') {
-			return res.status(400).send('erreur')
-		}
-		if (avatar !== '' && path.basename(avatar) !== avatar) {
+		if (!verifierInformations(nom, avatar)) {
 			return res.status(400).send('erreur')
 		}
 		req.session.nom = nom
@@ -421,10 +463,11 @@ async function demarrerServeur () {
 		})
 	})
 
-	app.post('/api/televerser-avatar', (req, res) => {
+	app.post('/api/televerser-avatar', limiteTeleversement, (req, res) => {
 		const identifiant = req.session.identifiant
 		if (!identifiant) return res.status(403).send('non_autorise')
-		televerser(req, res, async () => {
+		televerser(req, res, async (erreur) => {
+			if (erreur) return res.status(400).send('erreur')
 			const fichier = req.file
 			if (!fichier) return res.status(400).send('erreur')
 			const info = path.parse(fichier.originalname)
@@ -473,7 +516,8 @@ async function demarrerServeur () {
 					res.status(500).send('erreur')
 				}
 			} else {
-				res.status(200).send(fichier.filename)
+				await fs.unlink(chemin).catch(() => {})
+				res.status(400).send('erreur')
 			}
 		})
 	})
@@ -487,11 +531,15 @@ async function demarrerServeur () {
 	const io = new Server(httpServer, {
 		wsEngine: eiows.Server,
 		cors: {
-			origin: hote
+			origin: origineAutorisee
 		},
 		pingInterval: 120000,
 		pingTimeout: 100000,
-		maxHttpBufferSize: 1e7,
+		maxHttpBufferSize: 1e6,
+		allowRequest: (req, callback) => {
+			const origine = req.headers.origin
+			callback(null, !origine || origine === origineAutorisee)
+		},
 		cookie: false,
 		perMessageDeflate: false
 	})
@@ -560,9 +608,11 @@ async function demarrerServeur () {
 		socket.on('connexion', async (donnees) => {
 			try {
 				const salle = donnees.salle
-				const identifiant = donnees.identifiant
+				const identifiant = req.session.identifiant
 				const nom = donnees.nom
 				const avatar = donnees.avatar
+				if (!identifiant || typeof salle !== 'string' || salle === '') return socket.emit('erreur')
+				if (!verifierInformations(nom, avatar)) return socket.emit('erreur')
 				socket.data.identifiant = identifiant
 				socket.data.nom = nom
 				socket.data.avatar = avatar
@@ -673,15 +723,18 @@ async function demarrerServeur () {
 		socket.on('informations', async (donnees) => {
 			try {
 				const salle = donnees.salle
-				const identifiant = donnees.identifiant
+				const identifiant = req.session.identifiant
 				const nom = donnees.nom
 				const avatar = donnees.avatar
+				if (!identifiant || !salle || salle !== socket.data.salle) return socket.emit('erreur')
+				if (!verifierInformations(nom, avatar)) return socket.emit('erreur')
 				const salleExiste = await db.EXISTS('salles:' + salle)
 				if (salleExiste === 0) return socket.emit('erreursalle')
 				let donneesSalle = await db.HGETALL('salles:' + salle)
 				donneesSalle = donneesSalle ? { ...donneesSalle } : {}
 				if (!donneesSalle.hasOwnProperty('donnees')) return socket.emit('erreur')
 				const donneesReponse = parseJSON(donneesSalle.donnees, {})
+				if (!Array.isArray(donneesReponse.utilisateurs)) donneesReponse.utilisateurs = []
 				donneesReponse.utilisateurs.forEach((utilisateur, indexUtilisateur) => {
 					if (utilisateur.identifiant === identifiant) {
 						donneesReponse.utilisateurs[indexUtilisateur].nom = nom
@@ -773,6 +826,7 @@ async function demarrerServeur () {
 
 		socket.on('texte', (donnees) => {
 			if (donnees.identifiant !== req.session?.identifiant) return
+			if (!verifierChaine(donnees.texte, longueurMaxTexte)) return
 			if (!donnees.salle || donnees.salle !== socket.data.salle) return
 			io.to(donnees.salle).emit('texte', donnees)
 		})
@@ -802,6 +856,7 @@ async function demarrerServeur () {
 
 		socket.on('texteenvoye', async ({ salle, identifiant, indexQuestion, texte }) => {
 			if (!verifierAdmin(req, salle)) return socket.emit('erreur')
+			if (!verifierChaine(texte, longueurMaxTexte)) return socket.emit('erreur')
 			try {
 				const salleExiste = await db.EXISTS('salles:' + salle)
 				if (salleExiste === 0) return socket.emit('erreursalle')
@@ -910,6 +965,15 @@ async function demarrerServeur () {
 		return session && session.role === 'animateur' && Array.isArray(session.salles) && session.salles.includes(salle)
 	}
 
+	const verifierChaine = (valeur, longueurMax) => {
+		return typeof valeur === 'string' && valeur.length <= longueurMax
+	}
+
+	const verifierInformations = (nom, avatar) => {
+		if (!verifierChaine(nom, longueurMaxNom) || typeof avatar !== 'string') return false
+		return avatar === '' || /^[\w-]+\.(png|jpe?g)$/i.test(avatar)
+	}
+
 	const sauvegarderSession = (req) => {
 		return new Promise((resolve, reject) => {
 			req.session.save((err) => {
@@ -922,13 +986,47 @@ async function demarrerServeur () {
 	const parseJSON = (str, fallback) => {
 		try {
 			return JSON.parse(str)
-		} catch (e) {
+		} catch {
 			return fallback
 		}
 	}
 
+	const nettoyerAvatars = async () => {
+		const dossier = path.join(__dirname, '..', 'avatars')
+		const limite = Date.now() - 7 * 24 * 3600 * 1000
+		const fichiers = (await fs.readdir(dossier)).filter((fichier) => fichier.startsWith('avatar_'))
+		const orphelins = new Set()
+		for (const fichier of fichiers) {
+			const stats = await fs.stat(path.join(dossier, fichier)).catch(() => null)
+			if (stats && stats.mtimeMs < limite) orphelins.add(fichier)
+		}
+		if (orphelins.size === 0) return 0
+		const retirerReferences = (valeur) => {
+			if (typeof valeur !== 'string') return
+			orphelins.forEach((fichier) => {
+				if (valeur.includes(fichier)) orphelins.delete(fichier)
+			})
+		}
+		for await (const cles of db.scanIterator({ MATCH: 'salles:*', COUNT: 100 })) {
+			for (const cle of cles) {
+				retirerReferences(await db.HGET(cle, 'donnees'))
+			}
+		}
+		for await (const cles of db.scanIterator({ MATCH: 'sessions:*', COUNT: 100 })) {
+			for (const cle of cles) {
+				retirerReferences(await db.GET(cle))
+			}
+		}
+		for (const fichier of orphelins) {
+			await fs.unlink(path.join(dossier, fichier)).catch(() => {})
+		}
+		return orphelins.size
+	}
+
+	const extensionsAvatar = ['.jpg', '.jpeg', '.png']
+
 	const televerser = multer({
-		limits: { fileSize: 10 * 1024 * 1024 },
+		limits: { fileSize: 2 * 1024 * 1024, files: 1 },
 		storage: multer.diskStorage({
 			destination: (req, fichier, callback) => {
 				const chemin = path.join(__dirname, '..', '/avatars/')
@@ -940,6 +1038,11 @@ async function demarrerServeur () {
 				const nom = 'avatar_' + Math.random().toString(36).substring(2) + extension
 				callback(null, nom)
 			}
-		})
+		}),
+		fileFilter: (req, fichier, callback) => {
+			const extension = path.extname(fichier.originalname).toLowerCase()
+			if (!extensionsAvatar.includes(extension)) return callback(new Error('format_non_autorise'))
+			callback(null, true)
+		}
 	}).single('fichier')
 }
