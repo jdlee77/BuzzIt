@@ -77,8 +77,12 @@
 						<input id="nom" type="text" v-model="nomProvisoire" :disabled="nom !== '' && avatar !== '' && statut !== ''">
 						<label>{{ $t('avatar') }}</label>
 						<div class="avatars" v-if="progression === 0">
-							<span class="avatar inactif" v-for="(item, index) in avatars" :class="{'actif': item === avatarProvisoire }" :key="'avatar_' + index" v-if="nom !== '' && avatar !== '' && statut !== ''"><img :src="'/avatars/' + item" :alt="'avatar' + index"></span>
-							<button type="button" class="avatar" :disabled="disabledModale" v-for="(item, index) in avatars" :class="{'actif': item === avatarProvisoire }" :title="$t('selectionnerAvatar')" :aria-label="$t('selectionnerAvatar')" @click="modifierAvatar(item)" :key="'selection_avatar_' + index" v-else><img :src="'/avatars/' + item" :alt="'avatar' + index"></button>
+							<template v-if="nom !== '' && avatar !== '' && statut !== ''">
+								<span class="avatar inactif" v-for="(item, index) in avatars" :class="{'actif': item === avatarProvisoire }" :key="'avatar_' + index"><img :src="'/avatars/' + item" :alt="'avatar' + index"></span>
+							</template>
+							<template v-else>
+								<button type="button" class="avatar" :disabled="disabledModale" v-for="(item, index) in avatars" :class="{'actif': item === avatarProvisoire }" :title="$t('selectionnerAvatar')" :aria-label="$t('selectionnerAvatar')" @click="modifierAvatar(item)" :key="'selection_avatar_' + index"><img :src="'/avatars/' + item" :alt="'avatar' + index"></button>
+							</template>
 							<label for="televerser" class="avatar ajouter" :tabindex="tabIndexModale" :aria-disabled="disabledModale" :title="$t('televerserFichier')" :aria-label="$t('televerserFichier')" @keydown.enter.space.prevent="afficherSelectionAvatar" v-if="avatar === '' || nom === '' || statut === ''"><i class="material-icons" aria-hidden="true">add_photo_alternate</i></label>
 							<input id="televerser" type="file" style="display: none" accept=".jpg, .jpeg, .png" :disabled="disabledModale" @change="televerserAvatar">
 							<span class="avatar fichier" :class="{'actif': avatarProvisoire !== '' && !avatars.includes(avatarProvisoire), 'inactif': nom !== '' && avatar !== '' && statut !== ''}"><img :src="'/avatars/' + avatarProvisoire" v-if="avatarProvisoire !== '' && !avatars.includes(avatarProvisoire)"></span>
@@ -592,7 +596,7 @@ export default {
 			if (this.verrouVeilleAPI && this.verrouVeille === '') {
 				try {
 					this.verrouVeille = await navigator.wakeLock.request('screen')
-				} catch (err) {
+				} catch {
 					this.verrouVeille = ''
 				}
 			}
@@ -608,7 +612,7 @@ export default {
 			if (this.verrouVeilleAPI && this.verrouVeille !== '' && document.visibilityState === 'visible') {
 				try {
 					this.verrouVeille = await navigator.wakeLock.request('screen')
-				} catch (err) {
+				} catch {
 					this.verrouVeille = ''
 				}
 			}
