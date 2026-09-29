@@ -738,7 +738,7 @@ export default {
 					identifiant: this.identifiant,
 					salle: this.salle,
 					titre: titre
-				}).then((reponse) => {
+				}).then(() => {
 					this.chargement = false
 					this.titre = titre
 					document.title = titre + ' - Digibuzzer by La Digitale'
@@ -799,7 +799,7 @@ export default {
 				identifiant: this.identifiant,
 				salle: this.salle,
 				statut: 'ouvert'
-			}).then((reponse) => {
+			}).then(() => {
 				this.chargement = false
 				this.statut = 'ouvert'
 				this.notification = this.$t('salleOuverte')
@@ -926,7 +926,7 @@ export default {
 				identifiant: this.identifiant,
 				salle: this.salle,
 				statut: 'ferme'
-			}).then((reponse) => {
+			}).then(() => {
 				this.chargement = false
 				this.statut = 'ferme'
 				this.notification = this.$t('salleFermee')
