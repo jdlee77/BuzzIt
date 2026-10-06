@@ -2,7 +2,7 @@
 # Déploiement en production avec Traefik
 set -eu
 
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")"
 
 if [ ! -f .env ]; then
 	echo "Fichier .env introuvable à la racine du projet." >&2
