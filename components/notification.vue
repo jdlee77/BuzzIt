@@ -20,7 +20,7 @@ export default {
 				setTimeout(() => {
 					element?.remove()
 					this.$emit('fermer')
-				}, 2500)
+				}, 5000)
 			}
 		}
 	}
