@@ -788,7 +788,8 @@ main {
 	}
 }
 
-:focus-visible:not([tabindex="-1"], [contenteditable="true"]) {
+:focus-visible:not([tabindex="-1"],
+[contenteditable="true"]) {
 	outline: 2px solid #ed5b00!important;
-	outline-offset: 2px;
+	outline-offset: 1px;
 }
