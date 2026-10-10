@@ -1,6 +1,6 @@
 <template>
 	<div id="page">
-		<div id="accueil" :inert="hub || null" :style="{'background-image': 'url(/img/fond.png)'}">
+		<div id="accueil" :inert="hub" :style="{'background-image': 'url(/img/fond.png)'}">
 			<div id="langues" role="group" :aria-label="$t('langue')">
 				<button type="button" class="bouton" :disabled="disabled" title="Français" aria-label="FR, Français" lang="fr" :aria-pressed="langue === 'fr' ? 'true' : 'false'" :class="{'selectionne': langue === 'fr'}" @click="modifierLangue('fr')">FR</button>
 				<button type="button" class="bouton" :disabled="disabled" title="Español" aria-label="ES, Español" lang="es" :aria-pressed="langue === 'es' ? 'true' : 'false'" :class="{'selectionne': langue === 'es'}" @click="modifierLangue('es')">ES</button>
