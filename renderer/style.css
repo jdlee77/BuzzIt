@@ -787,8 +787,3 @@ main {
 		scroll-behavior: auto!important;
 	}
 }
-
-:focus-visible:not([tabindex="-1"], [contenteditable="true"]) {
-	outline: 2px solid #ed5b00!important;
-	outline-offset: 1px;
-}
