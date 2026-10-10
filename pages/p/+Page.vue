@@ -3,7 +3,7 @@
 		<div id="salle">
 			<header>
 				<div id="conteneur-header">
-					<a id="logo" :href="hote" />
+					<a id="logo" :href="hote" :title="$t('accueil')" :aria-label="$t('accueil')" />
 
 					<div id="titre">
 						<span>{{ titre }}</span>
@@ -15,7 +15,7 @@
 					</div>
 					<div id="parametres" v-else>
 						<button type="button" :disabled="disabled" :title="$t('rechargerDonnees')" :aria-label="$t('rechargerDonnees')" @click="rechargerDonnees('notification')"><i class="material-icons" aria-hidden="true">sync</i></button>
-						<button type="button" :disabled="disabled" :title="$t('afficherParametres')" :aria-label="$t('afficherParametres')" @click="afficherModaleParametres"><img :src="'/avatars/' + avatar"></button>
+						<button type="button" :disabled="disabled" :title="$t('afficherParametres')" :aria-label="$t('afficherParametres')" @click="afficherModaleParametres"><img :src="'/avatars/' + avatar" alt=""></button>
 					</div>
 				</div>
 			</header>
@@ -65,27 +65,27 @@
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
-						<label v-if="modale === 'parametres'">{{ $t('langue') }}</label>
-						<div class="langue" v-if="modale === 'parametres'">
-							<button type="button" :disabled="disabledModale" title="Français" aria-label="Français" :class="{'selectionne': langue === 'fr'}" @click="modifierLangue('fr')">FR</button>
-							<button type="button" :disabled="disabledModale" title="Español" aria-label="Español" :class="{'selectionne': langue === 'es'}" @click="modifierLangue('es')">ES</button>
-							<button type="button" :disabled="disabledModale" title="Italiano" aria-label="Italiano" :class="{'selectionne': langue === 'it'}" @click="modifierLangue('it')">IT</button>
-							<button type="button" :disabled="disabledModale" title="Deutsch" aria-label="Deutsch" :class="{'selectionne': langue === 'de'}" @click="modifierLangue('de')">DE</button>
-							<button type="button" :disabled="disabledModale" title="English" aria-label="English" :class="{'selectionne': langue === 'en'}" @click="modifierLangue('en')">EN</button>
+						<label id="libelle-langue-participant" v-if="modale === 'parametres'">{{ $t('langue') }}</label>
+						<div class="langue" role="group" aria-labelledby="libelle-langue-participant" v-if="modale === 'parametres'">
+							<button type="button" :disabled="disabledModale" title="Français" aria-label="FR, Français" lang="fr" :aria-pressed="langue === 'fr' ? 'true' : 'false'" :class="{'selectionne': langue === 'fr'}" @click="modifierLangue('fr')">FR</button>
+							<button type="button" :disabled="disabledModale" title="Español" aria-label="ES, Español" lang="es" :aria-pressed="langue === 'es' ? 'true' : 'false'" :class="{'selectionne': langue === 'es'}" @click="modifierLangue('es')">ES</button>
+							<button type="button" :disabled="disabledModale" title="Italiano" aria-label="IT, Italiano" lang="it" :aria-pressed="langue === 'it' ? 'true' : 'false'" :class="{'selectionne': langue === 'it'}" @click="modifierLangue('it')">IT</button>
+							<button type="button" :disabled="disabledModale" title="Deutsch" aria-label="DE, Deutsch" lang="de" :aria-pressed="langue === 'de' ? 'true' : 'false'" :class="{'selectionne': langue === 'de'}" @click="modifierLangue('de')">DE</button>
+							<button type="button" :disabled="disabledModale" title="English" aria-label="EN, English" lang="en" :aria-pressed="langue === 'en' ? 'true' : 'false'" :class="{'selectionne': langue === 'en'}" @click="modifierLangue('en')">EN</button>
 						</div>
 						<label for="nom">{{ $t('nomOuPseudo') }}</label>
 						<input id="nom" type="text" v-model="nomProvisoire" :disabled="nom !== '' && avatar !== '' && statut !== ''">
-						<label>{{ $t('avatar') }}</label>
-						<div class="avatars" v-if="progression === 0">
+						<label id="libelle-avatar-participant">{{ $t('avatar') }}</label>
+						<div class="avatars" role="group" aria-labelledby="libelle-avatar-participant" v-if="progression === 0">
 							<template v-if="nom !== '' && avatar !== '' && statut !== ''">
-								<span class="avatar inactif" v-for="(item, index) in avatars" :class="{'actif': item === avatarProvisoire }" :key="'avatar_' + index"><img :src="'/avatars/' + item" :alt="'avatar' + index"></span>
+								<span class="avatar inactif" v-for="(item, index) in avatars" :class="{'actif': item === avatarProvisoire }" :key="'avatar_' + index"><img :src="'/avatars/' + item" :alt="$t('avatar') + ' ' + (index + 1)"></span>
 							</template>
 							<template v-else>
-								<button type="button" class="avatar" :disabled="disabledModale" v-for="(item, index) in avatars" :class="{'actif': item === avatarProvisoire }" :title="$t('selectionnerAvatar')" :aria-label="$t('selectionnerAvatar')" @click="modifierAvatar(item)" :key="'selection_avatar_' + index"><img :src="'/avatars/' + item" :alt="'avatar' + index"></button>
+								<button type="button" class="avatar" :disabled="disabledModale" v-for="(item, index) in avatars" :class="{'actif': item === avatarProvisoire }" :aria-pressed="item === avatarProvisoire ? 'true' : 'false'" :title="$t('selectionnerAvatar')" :aria-label="$t('selectionnerAvatar') + ' ' + (index + 1)" @click="modifierAvatar(item)" :key="'selection_avatar_' + index"><img :src="'/avatars/' + item" alt=""></button>
 							</template>
-							<label for="televerser" class="avatar ajouter" :tabindex="tabIndexModale" :aria-disabled="disabledModale" :title="$t('televerserFichier')" :aria-label="$t('televerserFichier')" @keydown.enter.space.prevent="afficherSelectionAvatar" v-if="avatar === '' || nom === '' || statut === ''"><i class="material-icons" aria-hidden="true">add_photo_alternate</i></label>
+							<label for="televerser" role="button" class="avatar ajouter" :tabindex="tabIndexModale" :aria-disabled="disabledModale" :title="$t('televerserFichier')" :aria-label="$t('televerserFichier')" @keydown.enter.space.prevent="afficherSelectionAvatar" v-if="avatar === '' || nom === '' || statut === ''"><i class="material-icons" aria-hidden="true">add_photo_alternate</i></label>
 							<input id="televerser" type="file" style="display: none" accept=".jpg, .jpeg, .png" :disabled="disabledModale" @change="televerserAvatar">
-							<span class="avatar fichier" :class="{'actif': avatarProvisoire !== '' && !avatars.includes(avatarProvisoire), 'inactif': nom !== '' && avatar !== '' && statut !== ''}"><img :src="'/avatars/' + avatarProvisoire" v-if="avatarProvisoire !== '' && !avatars.includes(avatarProvisoire)"></span>
+							<span class="avatar fichier" :class="{'actif': avatarProvisoire !== '' && !avatars.includes(avatarProvisoire), 'inactif': nom !== '' && avatar !== '' && statut !== ''}"><img :src="'/avatars/' + avatarProvisoire" alt="" v-if="avatarProvisoire !== '' && !avatars.includes(avatarProvisoire)"></span>
 							<span class="avatar fichier" v-if="nom !== '' && avatar !== '' && statut !== ''" />
 						</div>
 						<div class="televerser" v-else>
@@ -101,20 +101,20 @@
 				</div>
 			</div>
 
-			<div id="modale-question" class="modale" role="dialog" aria-modal="true" v-else-if="modale === 'question'">
+			<div id="modale-question" class="modale" role="dialog" aria-modal="true" aria-labelledby="titre-question-participant" v-else-if="modale === 'question'">
 				<div class="conteneur">
 					<div class="contenu">
-						<span class="question">{{ $t('question') }} {{ indexQuestion + 1 }}</span>
-						<span class="icone" aria-hidden="true"><i class="material-icons">hearing</i></span>
+						<span id="titre-question-participant" class="question">{{ $t('question') }} {{ indexQuestion + 1 }}</span>
+						<span class="icone" aria-hidden="true"><i class="material-icons" aria-hidden="true">hearing</i></span>
 					</div>
 				</div>
 			</div>
 
-			<div id="modale-reponse" class="modale" role="dialog" aria-modal="true" v-else-if="modale === 'reponse'">
+			<div id="modale-reponse" class="modale" role="dialog" aria-modal="true" :aria-label="$t('reponse')" v-else-if="modale === 'reponse'">
 				<div class="conteneur">
 					<div class="contenu">
-						<span class="icone" aria-hidden="true"><i class="material-icons">{{ icone }}</i></span>
-						<textarea v-if="options.reponses === 'ecrites' && icone === 'pending'" v-model="texte" :placeholder="$t('votreReponse')" :disabled="texteEnvoye" />
+						<span class="icone" aria-hidden="true"><i class="material-icons" aria-hidden="true">{{ icone }}</i></span>
+						<textarea v-if="options.reponses === 'ecrites' && icone === 'pending'" v-model="texte" :aria-label="$t('reponse')" :placeholder="$t('votreReponse')" :disabled="texteEnvoye" />
 						<div class="actions" v-if="options.reponses === 'ecrites' && icone === 'pending' && !texteEnvoye">
 							<button type="button" class="bouton" :disabled="disabledModale" @click="envoyerTexte">{{ $t('envoyer') }}</button>
 						</div>
@@ -546,7 +546,7 @@ export default {
 		},
 		gererClavier (event) {
 			if (event.key === 'Escape' && this.message !== '') {
-				this.message = ''
+				this.fermerMessage()
 			} else if (event.key === 'Escape' && (this.modale === 'parametres' || this.modaleInformations)) {
 				this.fermerModale()
 			} else if (event.key === ' ' && this.modale === '' && this.statut === 'ouvert') {

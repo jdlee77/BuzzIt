@@ -3,7 +3,7 @@
 		<div id="salle" v-if="statut === ''">
 			<header>
 				<div id="conteneur-header">
-					<a id="logo" :href="hote" />
+					<a id="logo" :href="hote" :title="$t('accueil')" :aria-label="$t('accueil')" />
 
 					<div id="titre" class="edition">
 						<span class="titre">{{ titre }}</span>
@@ -29,55 +29,55 @@
 
 				<div id="section-parametres" class="section">
 					<h3>{{ $t('parametres') }}</h3>
-					<div class="conteneur-parametres" role="form" :aria-label="$t('parametres')">
-						<div class="parametre">
-							<h3>{{ $t('reponses') }}</h3>
-							<label class="bouton-radio" :tabindex="tabIndex" :aria-disabled="disabled" :aria-label="$t('reponses') + ' ' + $t('orales')" @keydown.enter.space.prevent="modifierParametre('reponses-orales')">{{ $t('orales') }}
+					<div class="conteneur-parametres" role="group" :aria-label="$t('parametres')">
+						<div class="parametre" role="radiogroup" aria-labelledby="titre-parametre-reponses">
+							<h3 id="titre-parametre-reponses">{{ $t('reponses') }}</h3>
+							<label class="bouton-radio">{{ $t('orales') }}
 								<input id="reponses-orales" type="radio" name="reponses" :checked="options.reponses === 'orales'" @change="modifierParametres('reponses', 'orales')" :disabled="disabled">
 								<span class="coche" />
 							</label>
-							<label class="bouton-radio" :tabindex="tabIndex" :aria-disabled="disabled" :aria-label="$t('reponses') + ' ' + $t('ecrites')" @keydown.enter.space.prevent="modifierParametre('reponses-ecrites')">{{ $t('ecrites') }}
+							<label class="bouton-radio">{{ $t('ecrites') }}
 								<input id="reponses-ecrites" type="radio" name="reponses" :checked="options.reponses === 'ecrites'" @change="modifierParametres('reponses', 'ecrites')" :disabled="disabled">
 								<span class="coche" />
 							</label>
 						</div>
-						<div class="parametre">
-							<h3>{{ $t('activationBuzzer') }}</h3>
-							<label class="bouton-radio" :tabindex="tabIndex" :aria-disabled="disabled" :aria-label="$t('activationBuzzer') + ' ' + $t('immediate')" @keydown.enter.space.prevent="modifierParametre('buzzer-immediat')">{{ $t('immediate') }}
+						<div class="parametre" role="radiogroup" aria-labelledby="titre-parametre-activationBuzzer">
+							<h3 id="titre-parametre-activationBuzzer">{{ $t('activationBuzzer') }}</h3>
+							<label class="bouton-radio">{{ $t('immediate') }}
 								<input id="buzzer-immediat" type="radio" name="buzzer" :checked="options.buzzer === 'immediate'" @change="modifierParametres('buzzer', 'immediate')" :disabled="disabled">
 								<span class="coche" />
 							</label>
-							<label class="bouton-radio" :tabindex="tabIndex" :aria-disabled="disabled" :aria-label="$t('activationBuzzer') + ' ' + $t('avecDelaiAleatoire')" @keydown.enter.space.prevent="modifierParametre('buzzer-delai')">{{ $t('avecDelaiAleatoire') }}
+							<label class="bouton-radio">{{ $t('avecDelaiAleatoire') }}
 								<input id="buzzer-delai" type="radio" name="buzzer" :checked="options.buzzer === 'delai'" @change="modifierParametres('buzzer', 'delai')" :disabled="disabled">
 								<span class="coche" />
 							</label>
 						</div>
 						<div class="parametre">
 							<h3>{{ $t('pointsBonneReponse') }}</h3>
-							<input type="number" name="points-bonne-reponse" :value="options.points" :min="1" @change="modifierParametres('points', $event.target.value)" :disabled="disabled">
+							<input type="number" :aria-label="$t('pointsBonneReponse')" name="points-bonne-reponse" :value="options.points" :min="1" @change="modifierParametres('points', $event.target.value)" :disabled="disabled">
 						</div>
-						<div class="parametre">
-							<h3>{{ $t('activerPointsRetranches') }}</h3>
-							<label class="bouton-radio" :tabindex="tabIndex" :aria-disabled="disabled" :aria-label="$t('activerPointsRetranches') + ' ' + $t('oui')" @keydown.enter.space.prevent="modifierParametre('points-retranches-oui')">{{ $t('oui') }}
+						<div class="parametre" role="radiogroup" aria-labelledby="titre-parametre-activerPointsRetranches">
+							<h3 id="titre-parametre-activerPointsRetranches">{{ $t('activerPointsRetranches') }}</h3>
+							<label class="bouton-radio">{{ $t('oui') }}
 								<input id="points-retranches-oui" type="radio" name="points-retranches" :checked="options.pointsRetranchesActives === true" @change="modifierParametres('pointsRetranchesActives', true)" :disabled="disabled">
 								<span class="coche" />
 							</label>
-							<label class="bouton-radio" :tabindex="tabIndex" :aria-disabled="disabled" :aria-label="$t('activerPointsRetranches') + ' ' + $t('non')" @keydown.enter.space.prevent="modifierParametre('points-retranches-non')">{{ $t('non') }}
+							<label class="bouton-radio">{{ $t('non') }}
 								<input id="points-retranches-non" type="radio" name="points-retranches" :checked="options.pointsRetranchesActives === false" @change="modifierParametres('pointsRetranchesActives', false)" :disabled="disabled">
 								<span class="coche" />
 							</label>
 						</div>
 						<div class="parametre" v-if="options.pointsRetranchesActives">
 							<h3>{{ $t('pointsMauvaiseReponse') }}</h3>
-							<input type="number" name="points-mauvaise-reponse" :value="options.pointsRetranches" :min="1" @change="modifierParametres('pointsRetranches', $event.target.value)" :disabled="disabled">
+							<input type="number" :aria-label="$t('pointsMauvaiseReponse')" name="points-mauvaise-reponse" :value="options.pointsRetranches" :min="1" @change="modifierParametres('pointsRetranches', $event.target.value)" :disabled="disabled">
 						</div>
-						<div class="parametre" v-if="options.pointsRetranchesActives">
-							<h3>{{ $t('autoriserScoreNegatif') }}</h3>
-							<label class="bouton-radio" :tabindex="tabIndex" :aria-disabled="disabled" :aria-label="$t('autoriserScoreNegatif') + ' ' + $t('oui')" @keydown.enter.space.prevent="modifierParametre('score-negatif-oui')">{{ $t('oui') }}
+						<div class="parametre" role="radiogroup" aria-labelledby="titre-parametre-autoriserScoreNegatif" v-if="options.pointsRetranchesActives">
+							<h3 id="titre-parametre-autoriserScoreNegatif">{{ $t('autoriserScoreNegatif') }}</h3>
+							<label class="bouton-radio">{{ $t('oui') }}
 								<input id="score-negatif-oui" type="radio" name="score-negatif" :checked="options.scoreNegatif === true" @change="modifierParametres('scoreNegatif', true)" :disabled="disabled">
 								<span class="coche" />
 							</label>
-							<label class="bouton-radio" :tabindex="tabIndex" :aria-disabled="disabled" :aria-label="$t('autoriserScoreNegatif') + ' ' + $t('non')" @keydown.enter.space.prevent="modifierParametre('score-negatif-non')">{{ $t('non') }}
+							<label class="bouton-radio">{{ $t('non') }}
 								<input id="score-negatif-non" type="radio" name="score-negatif" :checked="options.scoreNegatif === false" @change="modifierParametres('scoreNegatif', false)" :disabled="disabled">
 								<span class="coche" />
 							</label>
@@ -116,7 +116,7 @@
 		<div id="salle" v-else-if="statut === 'ferme'">
 			<header>
 				<div id="conteneur-header">
-					<a id="logo" :href="hote" />
+					<a id="logo" :href="hote" :title="$t('accueil')" :aria-label="$t('accueil')" />
 
 					<div id="titre">
 						<span class="titre">{{ titre }}</span>
@@ -153,7 +153,7 @@
 		<div id="salle" v-else>
 			<header>
 				<div id="conteneur-header">
-					<a id="logo" :href="hote" />
+					<a id="logo" :href="hote" :title="$t('accueil')" :aria-label="$t('accueil')" />
 
 					<div id="titre">
 						<span class="titre">{{ titre }}</span>
@@ -257,11 +257,11 @@
 		</div>
 
 		<div class="conteneur-modale" v-else-if="modale === 'question'">
-			<div id="modale-question" class="modale" role="dialog" aria-modal="true">
+			<div id="modale-question" class="modale" role="dialog" aria-modal="true" aria-labelledby="titre-question-animateur">
 				<div class="conteneur">
 					<div class="contenu">
-						<span class="question">{{ $t('question') }} {{ indexQuestion + 1 }}</span>
-						<span class="icone" aria-hidden="true"><i class="material-icons">chat_bubble_outline</i></span>
+						<span id="titre-question-animateur" class="question">{{ $t('question') }} {{ indexQuestion + 1 }}</span>
+						<span class="icone" aria-hidden="true"><i class="material-icons" aria-hidden="true">chat_bubble_outline</i></span>
 						<div class="actions">
 							<button type="button" class="bouton" :disabled="disabledModale" @click="ouvrirReponses">{{ $t('cestParti') }}</button>
 						</div>
@@ -271,13 +271,13 @@
 		</div>
 
 		<div class="conteneur-modale" v-else-if="modale === 'utilisateur'">
-			<div id="modale-utilisateur" class="modale" role="dialog" aria-modal="true">
+			<div id="modale-utilisateur" class="modale" role="dialog" aria-modal="true" aria-labelledby="nom-utilisateur-modale">
 				<div class="conteneur">
 					<div class="contenu">
 						<div class="avatar">
-							<img :src="'/avatars/' + definirAvatar()">
+							<img :src="'/avatars/' + definirAvatar()" alt="">
 						</div>
-						<div class="nom">
+						<div id="nom-utilisateur-modale" class="nom">
 							{{ definirNom() }}
 						</div>
 						<div class="texte" v-if="options.reponses === 'ecrites'">
@@ -311,7 +311,7 @@
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
-						<input type="number" v-model="donneesScore.score" @keydown.enter="modifierScore" :disabled="disabledModale">
+						<input type="number" :aria-label="$t('modifierScore')" v-model="donneesScore.score" @keydown.enter="modifierScore" :disabled="disabledModale">
 						<div class="actions">
 							<button type="button" class="bouton" :disabled="disabledModale" @click="modifierScore">{{ $t('modifier') }}</button>
 						</div>
@@ -335,10 +335,10 @@
 		</div>
 
 		<div class="conteneur-modale" v-else-if="modale === 'confirmation'">
-			<div id="modale-confirmation" class="modale" role="dialog" aria-modal="true">
+			<div id="modale-confirmation" class="modale" role="alertdialog" aria-modal="true" aria-labelledby="texte-confirmation-salle">
 				<div class="conteneur">
 					<div class="contenu">
-						<p v-html="$t('confirmationFermerSalle')" />
+						<p id="texte-confirmation-salle" v-html="$t('confirmationFermerSalle')" />
 						<div class="actions">
 							<button type="button" class="bouton" :disabled="disabledModale" @click="fermerModale">{{ $t('non') }}</button>
 							<button type="button" class="bouton" :disabled="disabledModale" @click="fermer">{{ $t('oui') }}</button>
@@ -427,9 +427,6 @@ export default {
 		}
 	},
 	computed: {
-		tabIndex () {
-			return this.modale === '' && this.message === '' ? 0 : -1
-		},
 		disabled () {
 			return this.modale === '' && this.message === '' ? false : true
 		},
@@ -782,9 +779,6 @@ export default {
 				})
 			}
 		},
-		modifierParametre (id) {
-			document.querySelector('#' + id).click()
-		},
 		modifierParametres (type, valeur) {
 			this.options[type] = valeur
 			if (type === 'points') {
@@ -1054,7 +1048,7 @@ export default {
 		},
 		gererClavier (event) {
 			if (event.key === 'Escape' && this.message !== '') {
-				this.message = ''
+				this.fermerMessage()
 			} else if (event.key === 'Escape' && (this.modale === 'titre' || this.modale === 'langues' || this.modale === 'code-qr' || this.modale === 'score' || this.modale === 'confirmation')) {
 				this.fermerModale()
 			} else if (event.key === 'Tab') {
@@ -1384,7 +1378,16 @@ export default {
 }
 
 #section-parametres .bouton-radio input {
-	display: none;
+	position: absolute;
+	opacity: 0;
+	width: 1px;
+	height: 1px;
+	margin: 0;
+}
+
+#section-parametres .bouton-radio:has(input:focus-visible) .coche {
+	outline: 2px solid #ed5b00;
+	outline-offset: 2px;
 }
 
 #section-parametres .coche {
@@ -1482,10 +1485,11 @@ export default {
 	top: 8px;
 	right: 0;
 	line-height: 1;
-	color: #fff;
+	color: #001d1d;
 	font-size: 24px;
 	padding: 3px 1rem;
-	background: rgba(0, 0, 0, 0.25);
+	background: #fff;
+	border: 1px solid #ddd;
 	border-radius: 4px;
 }
 
@@ -1495,7 +1499,7 @@ export default {
 	top: 5px;
 	right: 5px;
 	line-height: 1;
-	color: #aaa;
+	color: #8a8a8a;
 	font-size: 24px;
 	cursor: pointer;
 }
@@ -1524,7 +1528,7 @@ h3.bannis {
 
 .afficher-bannis {
 	font-size: 24px;
-	color: #aaa;
+	color: #5b5b5b;
 	line-height: 1;
 	margin-left: 10px;
 	cursor: pointer;

@@ -15,7 +15,7 @@ const createPageApp = (pageContext) => {
 				{},
 				{
 					default () {
-						return h(Page, pageProps || {})
+						return h(Page)
 					}
 				}
 			)

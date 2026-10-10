@@ -59,6 +59,7 @@ html {
 	width: 100%;
 	height: 100%;
 	overflow: hidden;
+	touch-action: manipulation;
 }
 
 body {
@@ -153,7 +154,7 @@ input,
 }
 
 ::placeholder {
-	color: #aaa;
+	color: #767676;
 	opacity: 1!important;
 }
 
@@ -761,4 +762,33 @@ main {
     html {
         font-size: 62.5%;
     }
+}
+
+.lecteur-ecran {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*:not(.chargement, .chargement div, .spinner div, #conteneur-chargement div),
+	*:not(.chargement, .chargement div, .spinner div, #conteneur-chargement div)::before,
+	*:not(.chargement, .chargement div, .spinner div, #conteneur-chargement div)::after {
+		animation-duration: 0.01ms!important;
+		animation-iteration-count: 1!important;
+		transition-duration: 0s!important;
+		transition-delay: 0s!important;
+		scroll-behavior: auto!important;
+	}
+}
+
+:focus-visible:not([tabindex="-1"], [contenteditable="true"]) {
+	outline: 2px solid #ed5b00!important;
+	outline-offset: 2px;
 }
