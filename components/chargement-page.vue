@@ -1,25 +1,28 @@
 <template>
-	<Transition name="fondu">
-		<div id="conteneur-chargement" v-if="chargement">
-			<div id="chargement" role="status">
-				<span class="lecteur-ecran">{{ $t('chargementEnCours') }}</span>
-				<div class="spinner" aria-hidden="true">
-					<div />
-					<div />
-					<div />
-					<div />
-					<div />
-					<div />
-					<div />
-					<div />
-					<div />
-					<div />
-					<div />
-					<div />
+	<div>
+		<Transition name="fondu">
+			<div id="conteneur-chargement" v-if="chargement">
+				<div id="chargement">
+					<span class="lecteur-ecran">{{ $t('chargementEnCours') }}</span>
+					<div class="spinner" aria-hidden="true">
+						<div />
+						<div />
+						<div />
+						<div />
+						<div />
+						<div />
+						<div />
+						<div />
+						<div />
+						<div />
+						<div />
+						<div />
+					</div>
 				</div>
 			</div>
-		</div>
-	</Transition>
+		</Transition>
+		<div class="lecteur-ecran" aria-live="polite">{{ annonce }}</div>
+	</div>
 </template>
 
 <script>
@@ -29,6 +32,34 @@ export default {
 		chargement: {
 			type: Boolean,
 			default: false
+		}
+	},
+	data () {
+		return {
+			annonce: '',
+			chronoAnnonce: ''
+		}
+	},
+	watch: {
+		chargement (valeur) {
+			this.annoncer(valeur)
+		}
+	},
+	mounted () {
+		this.annoncer(this.chargement)
+	},
+	beforeUnmount () {
+		clearTimeout(this.chronoAnnonce)
+	},
+	methods: {
+		annoncer (valeur) {
+			clearTimeout(this.chronoAnnonce)
+			this.annonce = ''
+			if (valeur) {
+				this.chronoAnnonce = setTimeout(() => {
+					this.annonce = this.$t('chargementEnCours')
+				}, 150)
+			}
 		}
 	}
 }

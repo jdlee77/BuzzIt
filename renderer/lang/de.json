@@ -87,5 +87,9 @@
 	"afficherHub": "App-Hub anzeigen",
 	"voirDocumentation": "Dokumentation anzeigen",
 	"appuyerBuzzer": "Auf den Buzzer drücken",
-	"selectionnerAvatar": "Diesen Avatar auswählen"
+	"selectionnerAvatar": "Diesen Avatar auswählen",
+	"aVousDeRepondre": "Du bist an der Reihe zu antworten.",
+	"autreParticipantRepond": "Ein anderer Teilnehmer hat zuerst gebuzzert.",
+	"participantConnecte": "{nom} ist dem Raum beigetreten.",
+	"participantDeconnecte": "{nom} hat den Raum verlassen."
 }

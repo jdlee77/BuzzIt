@@ -1,5 +1,6 @@
 <template>
 	<div id="page" v-if="role === 'animateur' && salles.includes(salle)">
+		<div class="lecteur-ecran" aria-live="polite">{{ annonce }}</div>
 		<div id="salle" v-if="statut === ''">
 			<header>
 				<div id="conteneur-header">
@@ -379,6 +380,8 @@ export default {
 	},
 	data () {
 		return {
+			annonce: '',
+			chronoAnnonce: '',
 			chargementPage: true,
 			chargement: false,
 			message: '',
@@ -585,11 +588,19 @@ export default {
 		})
 	},
 	beforeUnmount () {
+		clearTimeout(this.chronoAnnonce)
 		this.clipboard?.destroy()
 		this.codeqr?.clear()
 		document.removeEventListener('keydown', this.gererClavier, false)
 	},
 	methods: {
+		annoncer (texte) {
+			clearTimeout(this.chronoAnnonce)
+			this.annonce = ''
+			this.chronoAnnonce = setTimeout(() => {
+				this.annonce = texte
+			}, 150)
+		},
 		initialiser () {
 			const lien = this.hote + '/p/' + this.salle
 			this.clipboard = new ClipboardJS('#copier', {
@@ -1133,6 +1144,8 @@ export default {
 			})
 
 			this.$socket.on('deconnexion', (identifiant) => {
+				const parti = this.utilisateurs.find((utilisateur) => utilisateur.identifiant === identifiant && utilisateur.connecte && utilisateur.nom !== '')
+				if (parti) this.annoncer(this.$t('participantDeconnecte', { nom: parti.nom }))
 				const utilisateurs = JSON.parse(JSON.stringify(this.utilisateurs))
 				utilisateurs.forEach((utilisateur, indexUtilisateur) => {
 					if (utilisateur.identifiant === identifiant) {
@@ -1226,6 +1239,8 @@ export default {
 			})
 
 			this.$socket.on('informations', (donnees) => {
+				const avant = this.utilisateurs.find((utilisateur) => utilisateur.identifiant === donnees.identifiant)
+				if (donnees.nom && (!avant || avant.nom === '' || !avant.connecte)) this.annoncer(this.$t('participantConnecte', { nom: donnees.nom }))
 				const utilisateurs = JSON.parse(JSON.stringify(this.utilisateurs))
 				utilisateurs.forEach((utilisateur, indexUtilisateur) => {
 					if (utilisateur.identifiant === donnees.identifiant) {

@@ -87,5 +87,9 @@
 	"afficherHub": "View app hub",
 	"voirDocumentation": "View documentation",
 	"appuyerBuzzer": "Press the buzzer",
-	"selectionnerAvatar": "Select this avatar"
+	"selectionnerAvatar": "Select this avatar",
+	"aVousDeRepondre": "It's your turn to answer.",
+	"autreParticipantRepond": "Another participant buzzed first.",
+	"participantConnecte": "{nom} joined the room.",
+	"participantDeconnecte": "{nom} left the room."
 }

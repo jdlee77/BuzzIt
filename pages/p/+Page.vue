@@ -1,5 +1,6 @@
 <template>
 	<div id="page" v-if="!utilisateurBanni">
+		<div class="lecteur-ecran" aria-live="polite">{{ annonce }}</div>
 		<div id="salle">
 			<header>
 				<div id="conteneur-header">
@@ -164,6 +165,8 @@ export default {
 	},
 	data () {
 		return {
+			annonce: '',
+			chronoAnnonce: '',
 			chargementPage: true,
 			chargement: false,
 			message: '',
@@ -313,6 +316,7 @@ export default {
 		document.addEventListener('visibilitychange', this.gererVisibilite, false)
 	},
 	beforeUnmount () {
+		clearTimeout(this.chronoAnnonce)
 		document.removeEventListener('keydown', this.gererClavier, false)
 		document.body.removeEventListener('touchstart', this.initialiserVerrouVeilleAudio, false)
 		document.body.removeEventListener('click', this.initialiserVerrouVeilleAudio, false)
@@ -320,6 +324,13 @@ export default {
 		document.removeEventListener('visibilitychange', this.gererVisibilite, false)
 	},
 	methods: {
+		annoncer (texte) {
+			clearTimeout(this.chronoAnnonce)
+			this.annonce = ''
+			this.chronoAnnonce = setTimeout(() => {
+				this.annonce = texte
+			}, 150)
+		},
 		definirElementPrecedent (element) {
 			this.elementPrecedent = element
 		},
@@ -628,10 +639,12 @@ export default {
 				if (this.nom !== '' && this.avatar !== '' && this.modaleInformations) {
 					this.modaleInformations = false
 				}
+				this.annoncer(this.$t('salleOuverte'))
 			})
 
 			this.$socket.on('sallefermee', () => {
 				this.statut = 'ferme'
+				this.annoncer(this.$t('salleFermee'))
 			})
 
 			this.$socket.on('question', (indexQuestion) => {
@@ -644,6 +657,7 @@ export default {
 				this.resultats.push([])
 				this.textes.push([])
 				this.modale = 'question'
+				this.annoncer(this.$t('question') + ' ' + (indexQuestion + 1))
 			})
 
 			this.$socket.on('reponses', () => {
@@ -668,6 +682,7 @@ export default {
 			this.$socket.on('premierereponse', (identifiant) => {
 				this.premiereReponse = identifiant
 				this.reponses[this.indexQuestion].push(identifiant)
+				this.annoncer(identifiant === this.identifiant ? this.$t('aVousDeRepondre') : this.$t('autreParticipantRepond'))
 				if (identifiant === this.identifiant) {
 					this.modale = 'reponse'
 					this.icone = 'pending'
@@ -688,6 +703,7 @@ export default {
 			this.$socket.on('reponseannulee', (identifiant) => {
 				this.premiereReponse = ''
 				if (identifiant === this.identifiant) {
+					this.annoncer(this.$t('mauvaiseReponse'))
 					this.icone = 'clear'
 					this.audio.src = '/fx/incorrect.mp3'
 					this.audio.play()
@@ -703,6 +719,7 @@ export default {
 					this.premiereReponse = ''
 				}
 				if (donnees.identifiant === this.identifiant) {
+					this.annoncer(donnees.type === 'mauvaise-reponse' ? this.$t('mauvaiseReponse') : this.$t('bonneReponse'))
 					this.icone = 'thumb_up_alt'
 					this.audio.src = '/fx/correct.mp3'
 					if (donnees.type === 'mauvaise-reponse') {

@@ -87,5 +87,9 @@
 	"afficherHub": "Afficher le hub d'applications",
 	"voirDocumentation": "Voir la documentation",
 	"appuyerBuzzer": "Appuyer sur le buzzer",
-	"selectionnerAvatar": "Sélectionner cet avatar"
+	"selectionnerAvatar": "Sélectionner cet avatar",
+	"aVousDeRepondre": "C'est à vous de répondre.",
+	"autreParticipantRepond": "Un autre participant a buzzé en premier.",
+	"participantConnecte": "{nom} a rejoint la salle.",
+	"participantDeconnecte": "{nom} a quitté la salle."
 }
