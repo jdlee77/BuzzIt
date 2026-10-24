@@ -9,6 +9,7 @@ yarn-error.log*
 # Resources
 _resources
 dist
+ecosystem.prod.config.cjs
 
 # Runtime data
 pids
