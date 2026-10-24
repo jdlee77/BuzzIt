@@ -5,6 +5,7 @@ dist
 *.log
 .env
 .env.*
+ecosystem.prod.config.cjs
 docker-compose.yml
 Dockerfile
 .dockerignore
