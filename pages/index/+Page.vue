@@ -1,15 +1,29 @@
 <template>
 	<div id="page">
 		<div id="accueil" :inert="hub" :style="{'background-image': 'url(/img/fond.png)'}">
-			<div id="langues" role="group" :aria-label="$t('langue')">
-				<button type="button" class="bouton" :disabled="disabled" title="Français" aria-label="FR, Français" lang="fr" :aria-pressed="langue === 'fr' ? 'true' : 'false'" :class="{'selectionne': langue === 'fr'}" @click="modifierLangue('fr')">FR</button>
-				<button type="button" class="bouton" :disabled="disabled" title="Español" aria-label="ES, Español" lang="es" :aria-pressed="langue === 'es' ? 'true' : 'false'" :class="{'selectionne': langue === 'es'}" @click="modifierLangue('es')">ES</button>
-				<button type="button" class="bouton" :disabled="disabled" title="Italiano" aria-label="IT, Italiano" lang="it" :aria-pressed="langue === 'it' ? 'true' : 'false'" :class="{'selectionne': langue === 'it'}" @click="modifierLangue('it')">IT</button>
-				<button type="button" class="bouton" :disabled="disabled" title="Deutsch" aria-label="DE, Deutsch" lang="de" :aria-pressed="langue === 'de' ? 'true' : 'false'" :class="{'selectionne': langue === 'de'}" @click="modifierLangue('de')">DE</button>
-				<button type="button" class="bouton" :disabled="disabled" title="English" aria-label="EN, English" lang="en" :aria-pressed="langue === 'en' ? 'true' : 'false'" :class="{'selectionne': langue === 'en'}" @click="modifierLangue('en')">EN</button>
-			</div>
+			<a href="#contenu" class="lien-evitement" @click.prevent="allerAuContenu">{{ $t('allerAuContenu') }}</a>
+			<ul id="langues" :aria-label="$t('langue')">
+				<li>
+					<button type="button" class="bouton" :disabled="disabled" title="Français" aria-label="FR, Français" lang="fr" :aria-pressed="langue === 'fr' ? 'true' : 'false'" :class="{'selectionne': langue === 'fr'}" @click="modifierLangue('fr')">FR</button>
+				</li>
+				<li>
+					<button type="button" class="bouton" :disabled="disabled" title="Español" aria-label="ES, Español" lang="es" :aria-pressed="langue === 'es' ? 'true' : 'false'" :class="{'selectionne': langue === 'es'}" @click="modifierLangue('es')">ES</button>
+				</li>
+				<li>
+					<button type="button" class="bouton" :disabled="disabled" title="Italiano" aria-label="IT, Italiano" lang="it" :aria-pressed="langue === 'it' ? 'true' : 'false'" :class="{'selectionne': langue === 'it'}" @click="modifierLangue('it')">IT</button>
+				</li>
+				<li>
+					<button type="button" class="bouton" :disabled="disabled" title="Euskaraz" aria-label="EU, Euskaraz" lang="eu" :aria-pressed="langue === 'eu' ? 'true' : 'false'" :class="{'selectionne': langue === 'eu'}" @click="modifierLangue('eu')">EU</button>
+				</li>
+				<li>
+					<button type="button" class="bouton" :disabled="disabled" title="Deutsch" aria-label="DE, Deutsch" lang="de" :aria-pressed="langue === 'de' ? 'true' : 'false'" :class="{'selectionne': langue === 'de'}" @click="modifierLangue('de')">DE</button>
+				</li>
+				<li>
+					<button type="button" class="bouton" :disabled="disabled" title="English" aria-label="EN, English" lang="en" :aria-pressed="langue === 'en' ? 'true' : 'false'" :class="{'selectionne': langue === 'en'}" @click="modifierLangue('en')">EN</button>
+				</li>
+			</ul>
 			<div id="conteneur">
-				<div id="contenu">
+				<div id="contenu" tabindex="-1">
 					<h1>
 						<span>Digibuzzer</span> <span>by La Digitale</span>
 					</h1>
@@ -20,17 +34,28 @@
 						</div>
 					</div>
 				</div>
-				<div id="credits">
-					<p><a :href="mentionsLegales" target="_blank" rel="noreferrer" v-if="mentionsLegales !== ''">{{ $t('mentionsLegales') }}<span class="lecteur-ecran"> ({{ $t('nouvelOnglet') }})</span></a><span aria-hidden="true"> - </span><a href="https://ladigitale.dev/contribuer.html" target="_blank" rel="noreferrer">{{ $t('soutien') }} <span aria-hidden="true">❤️</span>.<span class="lecteur-ecran"> ({{ $t('nouvelOnglet') }})</span></a></p>
-					<p>{{ new Date().getFullYear() }}<span aria-hidden="true"> - </span><a href="https://ladigitale.dev" target="_blank" rel="noreferrer">La Digitale<span class="lecteur-ecran"> ({{ $t('nouvelOnglet') }})</span></a><span aria-hidden="true"> - </span><a href="https://codeberg.org/ladigitale/digibuzzer" target="_blank" rel="noreferrer">{{ $t('codeSource') }}<span class="lecteur-ecran"> ({{ $t('nouvelOnglet') }})</span></a><span aria-hidden="true"> - </span><a href="https://codeberg.org/ladigitale/digibuzzer/releases" target="_blank" rel="noreferrer">v{{ version }}<span class="lecteur-ecran"> ({{ $t('nouvelOnglet') }})</span></a><span aria-hidden="true"> - </span><a class="doc" href="https://doc.ladigitale.dev/doku.php?id=digibuzzer" target="_blank" rel="noreferrer" :title="$t('voirDocumentation') + ' (' + $t('nouvelOnglet') + ')'" :aria-label="$t('voirDocumentation') + ' (' + $t('nouvelOnglet') + ')'"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" width="30px" height="30px" fill="#001d1d" aria-hidden="true"><path d="M511.83-256.83Q524-269 524-286.67q0-17.66-12.17-29.83-12.16-12.17-29.83-12.17-17.67 0-29.83 12.17Q440-304.33 440-286.67q0 17.67 12.17 29.84 12.16 12.16 29.83 12.16 17.67 0 29.83-12.16Zm-65.16-136.5h64q0-28.34 6.83-49 6.83-20.67 41.17-50.34 29.33-26 43-50.5 13.66-24.5 13.66-55.5 0-54-36.66-85.33-36.67-31.33-93.34-31.33-51.66 0-88.5 26.33Q360-662.67 344-620l57.33 22q9-24.67 29.5-42t52.5-17.33q33.34 0 52.67 18.16 19.33 18.17 19.33 44.5 0 21.34-12.66 40.17-12.67 18.83-35.34 37.83-34.66 30.34-47.66 54-13 23.67-13 69.34ZM480-80q-82.33 0-155.33-31.5-73-31.5-127.34-85.83Q143-251.67 111.5-324.67T80-480q0-83 31.5-156t85.83-127q54.34-54 127.34-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 82.33-31.5 155.33-31.5 73-85.5 127.34Q709-143 636-111.5T480-80Zm0-66.67q139.33 0 236.33-97.33t97-236q0-139.33-97-236.33t-236.33-97q-138.67 0-236 97-97.33 97-97.33 236.33 0 138.67 97.33 236 97.33 97.33 236 97.33ZM480-480Z"/></svg></a><span aria-hidden="true"> - </span><button type="button" class="hub" :disabled="disabled" :title="$t('afficherHub')" :aria-label="$t('afficherHub')" @click="ouvrirHub"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" width="30px" height="30px" fill="#001d1d" aria-hidden="true"><path d="M180.5-180.5Q160-201 160-230.67q0-29.66 20.5-50.16 20.5-20.5 50.17-20.5 29.66 0 50.16 20.5 20.5 20.5 20.5 50.16 0 29.67-20.5 50.17T230.67-160q-29.67 0-50.17-20.5Zm249.33 0q-20.5-20.5-20.5-50.17 0-29.66 20.5-50.16 20.5-20.5 50.17-20.5t50.17 20.5q20.5 20.5 20.5 50.16 0 29.67-20.5 50.17T480-160q-29.67 0-50.17-20.5Zm249.34 0q-20.5-20.5-20.5-50.17 0-29.66 20.5-50.16 20.5-20.5 50.16-20.5 29.67 0 50.17 20.5t20.5 50.16q0 29.67-20.5 50.17T729.33-160q-29.66 0-50.16-20.5ZM180.5-429.83Q160-450.33 160-480t20.5-50.17q20.5-20.5 50.17-20.5 29.66 0 50.16 20.5 20.5 20.5 20.5 50.17t-20.5 50.17q-20.5 20.5-50.16 20.5-29.67 0-50.17-20.5Zm249.33 0q-20.5-20.5-20.5-50.17t20.5-50.17q20.5-20.5 50.17-20.5t50.17 20.5q20.5 20.5 20.5 50.17t-20.5 50.17q-20.5 20.5-50.17 20.5t-50.17-20.5Zm249.34 0q-20.5-20.5-20.5-50.17t20.5-50.17q20.5-20.5 50.16-20.5 29.67 0 50.17 20.5T800-480q0 29.67-20.5 50.17t-50.17 20.5q-29.66 0-50.16-20.5ZM180.5-679.17q-20.5-20.5-20.5-50.16 0-29.67 20.5-50.17t50.17-20.5q29.66 0 50.16 20.5 20.5 20.5 20.5 50.17 0 29.66-20.5 50.16-20.5 20.5-50.16 20.5-29.67 0-50.17-20.5Zm249.33 0q-20.5-20.5-20.5-50.16 0-29.67 20.5-50.17T480-800q29.67 0 50.17 20.5t20.5 50.17q0 29.66-20.5 50.16-20.5 20.5-50.17 20.5t-50.17-20.5Zm249.34 0q-20.5-20.5-20.5-50.16 0-29.67 20.5-50.17t50.16-20.5q29.67 0 50.17 20.5t20.5 50.17q0 29.66-20.5 50.16-20.5 20.5-50.17 20.5-29.66 0-50.16-20.5Z"/></svg></button></p>
-				</div>
+				<footer id="credits">
+					<ul v-if="mentionsLegales !== ''">
+						<li><a :href="mentionsLegales" target="_blank" rel="noreferrer">{{ $t('mentionsLegales') }}<span class="lecteur-ecran"> ({{ $t('nouvelOnglet') }})</span></a><span aria-hidden="true"> - </span></li>
+						<li><a href="https://ladigitale.dev/contribuer.html" target="_blank" rel="noreferrer">{{ $t('soutien') }} <span aria-hidden="true">❤️</span>.<span class="lecteur-ecran"> ({{ $t('nouvelOnglet') }})</span></a></li>
+					</ul>
+					<p v-else><a href="https://ladigitale.dev/contribuer.html" target="_blank" rel="noreferrer">{{ $t('soutien') }} <span aria-hidden="true">❤️</span>.<span class="lecteur-ecran"> ({{ $t('nouvelOnglet') }})</span></a></p>
+					<ul>
+						<li>{{ new Date().getFullYear() }}<span aria-hidden="true"> - </span></li>
+						<li><a href="https://ladigitale.dev" target="_blank" rel="noreferrer">La Digitale<span class="lecteur-ecran"> ({{ $t('nouvelOnglet') }})</span></a><span aria-hidden="true"> - </span></li>
+						<li><a href="https://codeberg.org/ladigitale/digibuzzer" target="_blank" rel="noreferrer">{{ $t('codeSource') }}<span class="lecteur-ecran"> ({{ $t('nouvelOnglet') }})</span></a><span aria-hidden="true"> - </span></li>
+						<li><a href="https://codeberg.org/ladigitale/digibuzzer/releases" target="_blank" rel="noreferrer">v{{ version }}<span class="lecteur-ecran"> ({{ $t('nouvelOnglet') }})</span></a><span aria-hidden="true"> - </span></li>
+						<li><a class="doc" href="https://doc.ladigitale.dev/doku.php?id=digibuzzer" target="_blank" rel="noreferrer" :title="$t('voirDocumentation') + ' (' + $t('nouvelOnglet') + ')'" :aria-label="$t('voirDocumentation') + ' (' + $t('nouvelOnglet') + ')'"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" width="30px" height="30px" fill="#001d1d" aria-hidden="true"><path d="M511.83-256.83Q524-269 524-286.67q0-17.66-12.17-29.83-12.16-12.17-29.83-12.17-17.67 0-29.83 12.17Q440-304.33 440-286.67q0 17.67 12.17 29.84 12.16 12.16 29.83 12.16 17.67 0 29.83-12.16Zm-65.16-136.5h64q0-28.34 6.83-49 6.83-20.67 41.17-50.34 29.33-26 43-50.5 13.66-24.5 13.66-55.5 0-54-36.66-85.33-36.67-31.33-93.34-31.33-51.66 0-88.5 26.33Q360-662.67 344-620l57.33 22q9-24.67 29.5-42t52.5-17.33q33.34 0 52.67 18.16 19.33 18.17 19.33 44.5 0 21.34-12.66 40.17-12.67 18.83-35.34 37.83-34.66 30.34-47.66 54-13 23.67-13 69.34ZM480-80q-82.33 0-155.33-31.5-73-31.5-127.34-85.83Q143-251.67 111.5-324.67T80-480q0-83 31.5-156t85.83-127q54.34-54 127.34-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 82.33-31.5 155.33-31.5 73-85.5 127.34Q709-143 636-111.5T480-80Zm0-66.67q139.33 0 236.33-97.33t97-236q0-139.33-97-236.33t-236.33-97q-138.67 0-236 97-97.33 97-97.33 236.33 0 138.67 97.33 236 97.33 97.33 236 97.33ZM480-480Z"/></svg></a><span aria-hidden="true"> - </span></li>
+						<li><button type="button" class="hub" :disabled="disabled" :title="$t('afficherHub')" :aria-label="$t('afficherHub')" @click="ouvrirHub"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" width="30px" height="30px" fill="#001d1d" aria-hidden="true"><path d="M180.5-180.5Q160-201 160-230.67q0-29.66 20.5-50.16 20.5-20.5 50.17-20.5 29.66 0 50.16 20.5 20.5 20.5 20.5 50.16 0 29.67-20.5 50.17T230.67-160q-29.67 0-50.17-20.5Zm249.33 0q-20.5-20.5-20.5-50.17 0-29.66 20.5-50.16 20.5-20.5 50.17-20.5t50.17 20.5q20.5 20.5 20.5 50.16 0 29.67-20.5 50.17T480-160q-29.67 0-50.17-20.5Zm249.34 0q-20.5-20.5-20.5-50.17 0-29.66 20.5-50.16 20.5-20.5 50.16-20.5 29.67 0 50.17 20.5t20.5 50.16q0 29.67-20.5 50.17T729.33-160q-29.66 0-50.16-20.5ZM180.5-429.83Q160-450.33 160-480t20.5-50.17q20.5-20.5 50.17-20.5 29.66 0 50.16 20.5 20.5 20.5 20.5 50.17t-20.5 50.17q-20.5 20.5-50.16 20.5-29.67 0-50.17-20.5Zm249.33 0q-20.5-20.5-20.5-50.17t20.5-50.17q20.5-20.5 50.17-20.5t50.17 20.5q20.5 20.5 20.5 50.17t-20.5 50.17q-20.5 20.5-50.17 20.5t-50.17-20.5Zm249.34 0q-20.5-20.5-20.5-50.17t20.5-50.17q20.5-20.5 50.16-20.5 29.67 0 50.17 20.5T800-480q0 29.67-20.5 50.17t-50.17 20.5q-29.66 0-50.16-20.5ZM180.5-679.17q-20.5-20.5-20.5-50.16 0-29.67 20.5-50.17t50.17-20.5q29.66 0 50.16 20.5 20.5 20.5 20.5 50.17 0 29.66-20.5 50.16-20.5 20.5-50.16 20.5-29.67 0-50.17-20.5Zm249.33 0q-20.5-20.5-20.5-50.16 0-29.67 20.5-50.17T480-800q29.67 0 50.17 20.5t20.5 50.17q0 29.66-20.5 50.16-20.5 20.5-50.17 20.5t-50.17-20.5Zm249.34 0q-20.5-20.5-20.5-50.16 0-29.67 20.5-50.17t50.16-20.5q29.67 0 50.17 20.5t20.5 50.17q0 29.66-20.5 50.16-20.5 20.5-50.17 20.5-29.66 0-50.16-20.5Z"/></svg></button></li>
+					</ul>
+				</footer>
 			</div>
 		</div>
 
 		<div class="conteneur-modale" v-if="modale === 'creer'">
 			<div id="creer" class="modale" role="dialog" aria-modal="true" :aria-label="$t('creerSalleJeu')">
 				<header>
-					<span class="titre">{{ $t('creerSalleJeu') }}</span>
+					<h2 class="titre">{{ $t('creerSalleJeu') }}</h2>
 					<button type="button" class="fermer" :disabled="disabledModale" :title="$t('fermer')" :aria-label="$t('fermer')" @click="fermerModaleCreer"><i class="material-icons" aria-hidden="true">close</i></button>
 				</header>
 				<div class="conteneur">
@@ -133,6 +158,9 @@ export default {
 		window.removeEventListener('message', this.gererMessageHub, false)
 	},
 	methods: {
+		allerAuContenu () {
+			document.querySelector('#contenu')?.focus()
+		},
 		ouvrirModaleCreer () {
 			this.elementPrecedent = (document.activeElement || document.body)
 			this.modale = 'creer'
@@ -271,10 +299,11 @@ export default {
 }
 
 #langues {
+	list-style: none;
 	position: fixed;
 	display: flex;
 	top: 1rem;
-	right: 0.5rem;
+	right: 1rem;
 	z-index: 10;
 }
 
@@ -297,6 +326,10 @@ export default {
     color: #fff;
     border: 1px solid #222;
     cursor: default;
+}
+
+#langues li:last-child button {
+    margin-right: 0;
 }
 
 #conteneur {
@@ -366,6 +399,7 @@ export default {
 	margin: 0 auto 0.75em;
 }
 
+#credits ul,
 #credits p {
     font-size: 1em;
     line-height: 1.2;
@@ -373,28 +407,43 @@ export default {
 	text-align: center;
 }
 
-#credits p:last-child {
+#credits ul:not(:last-child) {
+    list-style: none;
+}
+
+#credits ul:not(:last-child) li {
+    display: inline;
+}
+
+#credits ul:last-child {
+	list-style: none;
 	display: flex;
 	justify-content: center;
 	align-items: center;
+	flex-wrap: wrap;
 }
 
-#credits p:last-child a {
+#credits ul:last-child li {
+	display: flex;
+	align-items: center;
+}
+
+#credits ul:last-child a {
 	margin: 0 5px;
 }
 
-#credits p:last-child > span:first-child {
+#credits ul:last-child > li:first-child > span {
 	margin-left: 5px;
 }
 
-#credits p:last-child a.doc,
+#credits ul:last-child a.doc,
 #credits .hub {
 	display: inline-flex;
 	font-size: 0;
 	line-height: 0;
 }
 
-#credits p:last-child a.doc {
+#credits ul:last-child a.doc {
 	margin: 0 3px;
 }
 
@@ -485,6 +534,7 @@ export default {
 		font-size: 0.85em;
 	}
 
+	#credits ul,
 	#credits p {
 		font-size: 0.85em;
 	}
@@ -517,6 +567,7 @@ export default {
 		font-size: 1em!important;
 	}
 
+	#credits ul,
 	#credits p {
 		font-size: 0.85em!important;
 		margin-bottom: 0.85em!important;
@@ -540,6 +591,7 @@ export default {
 		margin-bottom: 1.2em;
 	}
 
+	#credits ul,
 	#credits p {
 		font-size: 0.85em;
 	}

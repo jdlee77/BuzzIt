@@ -91,5 +91,6 @@
 	"aVousDeRepondre": "Du bist an der Reihe zu antworten.",
 	"autreParticipantRepond": "Ein anderer Teilnehmer hat zuerst gebuzzert.",
 	"participantConnecte": "{nom} ist dem Raum beigetreten.",
-	"participantDeconnecte": "{nom} hat den Raum verlassen."
+	"participantDeconnecte": "{nom} hat den Raum verlassen.",
+	"allerAuContenu": "Zum Inhalt springen"
 }

@@ -91,5 +91,6 @@
 	"aVousDeRepondre": "It's your turn to answer.",
 	"autreParticipantRepond": "Another participant buzzed first.",
 	"participantConnecte": "{nom} joined the room.",
-	"participantDeconnecte": "{nom} left the room."
+	"participantDeconnecte": "{nom} left the room.",
+	"allerAuContenu": "Skip to content"
 }

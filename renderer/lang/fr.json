@@ -91,5 +91,6 @@
 	"aVousDeRepondre": "C'est à vous de répondre.",
 	"autreParticipantRepond": "Un autre participant a buzzé en premier.",
 	"participantConnecte": "{nom} a rejoint la salle.",
-	"participantDeconnecte": "{nom} a quitté la salle."
+	"participantDeconnecte": "{nom} a quitté la salle.",
+	"allerAuContenu": "Aller au contenu"
 }

@@ -1,5 +1,6 @@
 <template>
 	<div id="page" v-if="role === 'animateur' && salles.includes(salle)">
+		<a href="#conteneur" class="lien-evitement" @click.prevent="allerAuContenu">{{ $t('allerAuContenu') }}</a>
 		<div class="lecteur-ecran" aria-live="polite">{{ annonce }}</div>
 		<div id="salle" v-if="statut === ''">
 			<header>
@@ -18,7 +19,7 @@
 				</div>
 			</header>
 
-			<div id="conteneur" class="ascenseur avec-footer">
+			<div id="conteneur" tabindex="-1" class="ascenseur avec-footer">
 				<div class="section">
 					<div class="informations">
 						<span>{{ $t('lienParticipants') }}</span>
@@ -129,7 +130,7 @@
 				</div>
 			</header>
 
-			<div id="conteneur" class="ascenseur">
+			<div id="conteneur" tabindex="-1" class="ascenseur">
 				<div class="section">
 					<div class="informations">
 						<span>{{ $t('telechargerResultats') }}</span>
@@ -169,7 +170,7 @@
 				</div>
 			</header>
 
-			<div id="conteneur" class="ascenseur avec-footer">
+			<div id="conteneur" tabindex="-1" class="ascenseur avec-footer">
 				<div class="section">
 					<h3>{{ $t('listeParticipants') }}</h3>
 					<div class="utilisateurs" v-if="utilisateursConnectes.length > 0 && !classement">
@@ -224,7 +225,7 @@
 		<div class="conteneur-modale" v-if="modale === 'titre'">
 			<div id="modale-titre" class="modale" role="dialog" aria-modal="true" :aria-label="$t('modifierTitre')">
 				<header>
-					<span class="titre">{{ $t('modifierTitre') }}</span>
+					<h2 class="titre">{{ $t('modifierTitre') }}</h2>
 					<button type="button" class="fermer" :disabled="disabledModale" :title="$t('fermer')" :aria-label="$t('fermer')" @click="fermerModale"><i class="material-icons" aria-hidden="true">close</i></button>
 				</header>
 				<div class="conteneur">
@@ -242,7 +243,7 @@
 		<div class="conteneur-modale" v-else-if="modale === 'langues'">
 			<div id="modale-langues" class="modale" role="dialog" aria-modal="true" :aria-label="$t('langue')">
 				<header>
-					<span class="titre">{{ $t('langue') }}</span>
+					<h2 class="titre">{{ $t('langue') }}</h2>
 					<button type="button" class="fermer" :disabled="disabledModale" :title="$t('fermer')" :aria-label="$t('fermer')" @click="fermerModale"><i class="material-icons" aria-hidden="true">close</i></button>
 				</header>
 				<div class="conteneur">
@@ -250,6 +251,7 @@
 						<button type="button" :disabled="disabledModale" :class="{'selectionne': langue === 'fr'}" title="Français" aria-label="Français" @click="modifierLangue('fr')">FR</button>
 						<button type="button" :disabled="disabledModale" :class="{'selectionne': langue === 'es'}" title="Español" aria-label="Español" @click="modifierLangue('es')">ES</button>
 						<button type="button" :disabled="disabledModale" :class="{'selectionne': langue === 'it'}" title="Italiano" aria-label="Italiano" @click="modifierLangue('it')">IT</button>
+						<button type="button" :disabled="disabledModale" :class="{'selectionne': langue === 'eu'}" title="Euskaraz" aria-label="Euskaraz" @click="modifierLangue('eu')">EU</button>
 						<button type="button" :disabled="disabledModale" :class="{'selectionne': langue === 'de'}" title="Deutsch" aria-label="Deutsch" @click="modifierLangue('de')">DE</button>
 						<button type="button" :disabled="disabledModale" :class="{'selectionne': langue === 'en'}" title="English" aria-label="English" @click="modifierLangue('en')">EN</button>
 					</div>
@@ -307,7 +309,7 @@
 		<div class="conteneur-modale" v-else-if="modale === 'score'">
 			<div id="modale-score" class="modale" role="dialog" aria-modal="true" :aria-label="$t('modifierScore')">
 				<header>
-					<span class="titre">{{ $t('modifierScore') }}</span>
+					<h2 class="titre">{{ $t('modifierScore') }}</h2>
 					<button type="button" class="fermer" :disabled="disabledModale" :title="$t('fermer')" :aria-label="$t('fermer')" @click="fermerModale"><i class="material-icons" aria-hidden="true">close</i></button>
 				</header>
 				<div class="conteneur">
@@ -324,7 +326,7 @@
 		<div class="conteneur-modale" v-else-if="modale === 'code-qr'">
 			<div id="modale-codeqr" class="modale" role="dialog" aria-modal="true" :aria-label="$t('codeQR')">
 				<header>
-					<span class="titre">{{ $t('codeQR') }}</span>
+					<h2 class="titre">{{ $t('codeQR') }}</h2>
 					<button type="button" class="fermer" :disabled="disabledModale" :title="$t('fermer')" :aria-label="$t('fermer')" @click="fermerModale"><i class="material-icons" aria-hidden="true">close</i></button>
 				</header>
 				<div class="conteneur">
@@ -594,6 +596,9 @@ export default {
 		document.removeEventListener('keydown', this.gererClavier, false)
 	},
 	methods: {
+		allerAuContenu () {
+			document.querySelector('#conteneur')?.focus()
+		},
 		annoncer (texte) {
 			clearTimeout(this.chronoAnnonce)
 			this.annonce = ''

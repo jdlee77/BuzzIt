@@ -91,5 +91,6 @@
 	"aVousDeRepondre": "Te toca responder.",
 	"autreParticipantRepond": "Otro participante ha pulsado primero.",
 	"participantConnecte": "{nom} se ha unido a la sala.",
-	"participantDeconnecte": "{nom} ha salido de la sala."
+	"participantDeconnecte": "{nom} ha salido de la sala.",
+	"allerAuContenu": "Ir al contenido"
 }
