@@ -587,11 +587,11 @@ export default {
 		},
 		piegerFocus (event, conteneur) {
 			if (!conteneur) return
-			const isVisible = el => el.offsetWidth || el.offsetHeight || el.getClientRects().length
-			const focusables = Array.from(conteneur.querySelectorAll('a[href], button, textarea, input:not([type="file"]), select')).filter(el => !el.disabled && el.tabIndex >= 0 && isVisible(el))
-			if (focusables.length === 0) return
-			const premier = focusables[0]
-			const dernier = focusables[focusables.length - 1]
+			const elementFocalisable = el => !el.disabled && el.tabIndex >= 0 && Boolean(el.offsetWidth || el.offsetHeight || el.getClientRects().length)
+			const elementsFocalisables = Array.from(conteneur.querySelectorAll('a[href], button, textarea, input:not([type="file"]), select')).filter(elementFocalisable)
+			if (elementsFocalisables.length === 0) return
+			const premier = elementsFocalisables[0]
+			const dernier = elementsFocalisables[elementsFocalisables.length - 1]
 			if (event.shiftKey) {
 				if (document.activeElement === premier) {
 					event.preventDefault()

@@ -433,7 +433,7 @@ async function demarrerServeur () {
 			donneesSalle = donneesSalle ? { ...donneesSalle } : {}
 			const titre = donneesSalle.titre
 			const statut = donneesSalle.statut
-			const donnees = parseJSON(donneesSalle.donnees, {})
+			const donnees = analyserJSON(donneesSalle.donnees, {})
 			res.status(200).json({ titre: titre, statut: statut, donnees: donnees })
 		} catch (err) {
 			console.error(err.stack)
@@ -554,8 +554,8 @@ async function demarrerServeur () {
 			}
 		}
 	}
-	const wrap = middleware => (socket, next) => middleware(socket.request, {}, next)
-	io.use(wrap(sessionMiddleware))
+	const envelopper = middleware => (socket, next) => middleware(socket.request, {}, next)
+	io.use(envelopper(sessionMiddleware))
 	// Rate limit pour les sockets : 100 actions par seconde par worker
 	const compteurSocket = new Map()
 	io.use((socket, next) => {
@@ -660,7 +660,7 @@ async function demarrerServeur () {
 				let donneesSalle = await db.HGETALL('salles:' + donnees.salle)
 				donneesSalle = donneesSalle ? { ...donneesSalle } : {}
 				if (!donneesSalle.hasOwnProperty('donnees')) return socket.emit('erreur')
-				const donneesServeur = parseJSON(donneesSalle.donnees, {})
+				const donneesServeur = analyserJSON(donneesSalle.donnees, {})
 				donneesServeur.options = donnees.options
 				await db.HSET('salles:' + donnees.salle, 'donnees', JSON.stringify(donneesServeur))
 				socket.to(donnees.salle).emit('salleouverte', donnees)
@@ -685,7 +685,7 @@ async function demarrerServeur () {
 				let donneesSalle = await db.HGETALL('salles:' + salle)
 				donneesSalle = donneesSalle ? { ...donneesSalle } : {}
 				if (!donneesSalle.hasOwnProperty('donnees')) return socket.emit('erreur')
-				const donneesReponse = parseJSON(donneesSalle.donnees, {})
+				const donneesReponse = analyserJSON(donneesSalle.donnees, {})
 				donneesReponse.utilisateurs = utilisateurs
 				await db.HSET('salles:' + salle, 'donnees', JSON.stringify(donneesReponse))
 			} catch (err) {
@@ -706,7 +706,7 @@ async function demarrerServeur () {
 				let donneesSalle = await db.HGETALL('salles:' + salle)
 				donneesSalle = donneesSalle ? { ...donneesSalle } : {}
 				if (!donneesSalle.hasOwnProperty('donnees')) return socket.emit('erreur')
-				const donneesReponse = parseJSON(donneesSalle.donnees, {})
+				const donneesReponse = analyserJSON(donneesSalle.donnees, {})
 				donneesReponse.utilisateursBannis = utilisateursBannis
 				await db.HSET('salles:' + salle, 'donnees', JSON.stringify(donneesReponse))
 				if (type === 'banni') {
@@ -733,7 +733,7 @@ async function demarrerServeur () {
 				let donneesSalle = await db.HGETALL('salles:' + salle)
 				donneesSalle = donneesSalle ? { ...donneesSalle } : {}
 				if (!donneesSalle.hasOwnProperty('donnees')) return socket.emit('erreur')
-				const donneesReponse = parseJSON(donneesSalle.donnees, {})
+				const donneesReponse = analyserJSON(donneesSalle.donnees, {})
 				if (!Array.isArray(donneesReponse.utilisateurs)) donneesReponse.utilisateurs = []
 				donneesReponse.utilisateurs.forEach((utilisateur, indexUtilisateur) => {
 					if (utilisateur.identifiant === identifiant) {
@@ -764,7 +764,7 @@ async function demarrerServeur () {
 				let donneesSalle = await db.HGETALL('salles:' + salle)
 				donneesSalle = donneesSalle ? { ...donneesSalle } : {}
 				if (!donneesSalle.hasOwnProperty('donnees')) return socket.emit('erreur')
-				const donnees = parseJSON(donneesSalle.donnees, {})
+				const donnees = analyserJSON(donneesSalle.donnees, {})
 				donnees.indexQuestion = indexQuestion
 				donnees.statutQuestion = 'question'
 				donnees.premiereReponse = ''
@@ -806,7 +806,7 @@ async function demarrerServeur () {
 				let donneesSalle = await db.HGETALL('salles:' + salle)
 				donneesSalle = donneesSalle ? { ...donneesSalle } : {}
 				if (!donneesSalle.hasOwnProperty('donnees')) return socket.emit('erreur')
-				const donnees = parseJSON(donneesSalle.donnees, {})
+				const donnees = analyserJSON(donneesSalle.donnees, {})
 				donnees.statutQuestion = 'reponses'
 				await db.HSET('salles:' + salle, 'donnees', JSON.stringify(donnees))
 				io.to(salle).emit('reponses')
@@ -839,7 +839,7 @@ async function demarrerServeur () {
 				let donneesSalle = await db.HGETALL('salles:' + salle)
 				donneesSalle = donneesSalle ? { ...donneesSalle } : {}
 				if (!donneesSalle.hasOwnProperty('donnees')) return socket.emit('erreur')
-				const donnees = parseJSON(donneesSalle.donnees, {})
+				const donnees = analyserJSON(donneesSalle.donnees, {})
 				donnees.premiereReponse = identifiant
 				if (donnees.hasOwnProperty('reponses') && donnees.reponses[indexQuestion]) {
 					donnees.reponses[indexQuestion].push(identifiant)
@@ -863,7 +863,7 @@ async function demarrerServeur () {
 				let donneesSalle = await db.HGETALL('salles:' + salle)
 				donneesSalle = donneesSalle ? { ...donneesSalle } : {}
 				if (!donneesSalle.hasOwnProperty('donnees')) return socket.emit('erreur')
-				const donnees = parseJSON(donneesSalle.donnees, {})
+				const donnees = analyserJSON(donneesSalle.donnees, {})
 				if (donnees.hasOwnProperty('textes') && donnees.textes[indexQuestion]) {
 					donnees.textes[indexQuestion].push({ identifiant: identifiant, texte: texte })
 					await db.HSET('salles:' + salle, 'donnees', JSON.stringify(donnees))
@@ -885,7 +885,7 @@ async function demarrerServeur () {
 				let donneesSalle = await db.HGETALL('salles:' + salle)
 				donneesSalle = donneesSalle ? { ...donneesSalle } : {}
 				if (!donneesSalle.hasOwnProperty('donnees')) return socket.emit('erreur')
-				const donnees = parseJSON(donneesSalle.donnees, {})
+				const donnees = analyserJSON(donneesSalle.donnees, {})
 				donnees.premiereReponse = ''
 				await db.HSET('salles:' + salle, 'donnees', JSON.stringify(donnees))
 				io.to(salle).emit('reponseannulee', identifiant)
@@ -905,7 +905,7 @@ async function demarrerServeur () {
 				let donneesSalle = await db.HGETALL('salles:' + salle)
 				donneesSalle = donneesSalle ? { ...donneesSalle } : {}
 				if (!donneesSalle.hasOwnProperty('donnees')) return socket.emit('erreur')
-				const donnees = parseJSON(donneesSalle.donnees, {})
+				const donnees = analyserJSON(donneesSalle.donnees, {})
 				if (type === 'bonne-reponse') {
 					donnees.statutQuestion = ''
 				} else {
@@ -932,7 +932,7 @@ async function demarrerServeur () {
 				let donneesSalle = await db.HGETALL('salles:' + salle)
 				donneesSalle = donneesSalle ? { ...donneesSalle } : {}
 				if (!donneesSalle.hasOwnProperty('donnees')) return socket.emit('erreur')
-				const donnees = parseJSON(donneesSalle.donnees, {})
+				const donnees = analyserJSON(donneesSalle.donnees, {})
 				if (donnees.bonus.map((e) => e.identifiant).includes(identifiant) === true) {
 					donnees.bonus.forEach((u, index) => {
 						if (u.identifiant === identifiant) {
@@ -983,7 +983,7 @@ async function demarrerServeur () {
 		})
 	}
 
-	const parseJSON = (str, fallback) => {
+	const analyserJSON = (str, fallback) => {
 		try {
 			return JSON.parse(str)
 		} catch {
