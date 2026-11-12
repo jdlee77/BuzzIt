@@ -5,6 +5,8 @@ Digibuzzer est une application en ligne simple pour créer des salles de jeu vir
 Elle est publiée sous licence GNU AGPLv3.
 Sauf les fontes Roboto Slab et Material Icons (Apache License Version 2.0) et la fonte Mona Sans Expanded (Sil Open Font Licence 1.1)
 
+Les sons du buzzer (`public/fx/buzzer-*.mp3` : classique, sonnette, bip, jeu, klaxon, arcade, gong, sifflet, laser, pièce, alarme, xylophone), ainsi que les sons alternatifs de bonne réponse (`public/fx/vrai-*.mp3` : carillon, fanfare, ding, victoire) et de mauvaise réponse (`public/fx/faux-*.mp3` : trombone, buzz, bip, erreur), à l'exception de `vrai-defaut.mp3` et `faux-defaut.mp3`, ont été synthétisés pour le projet avec le filtre `aevalsrc` de FFmpeg. Ils sont publiés sous la même licence que l'application.
+
 ## Prérequis
 Node.js 22+, Redis 7+
 

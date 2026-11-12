@@ -12,10 +12,12 @@
 					</div>
 
 					<div id="parametres" v-if="avatar === ''">
+						<button type="button" id="conteneur-fx" :disabled="disabled" :title="audioActive ? $t('desactiverBruitages') : $t('activerBruitages')" :aria-label="audioActive ? $t('desactiverBruitages') : $t('activerBruitages')" @click="gererBruitages"><i class="material-icons" aria-hidden="true">{{ audioActive ? 'volume_off' : 'volume_up' }}</i></button>
 						<button type="button" :disabled="disabled" :title="$t('rechargerDonnees')" :aria-label="$t('rechargerDonnees')" @click="rechargerDonnees('notification')"><i class="material-icons" aria-hidden="true">sync</i></button>
 						<button type="button" :disabled="disabled" :title="$t('afficherParametres')" :aria-label="$t('afficherParametres')" @click="afficherModaleParametres"><i class="material-icons" aria-hidden="true">settings</i></button>
 					</div>
 					<div id="parametres" v-else>
+						<button type="button" id="conteneur-fx" :disabled="disabled" :title="audioActive ? $t('desactiverBruitages') : $t('activerBruitages')" :aria-label="audioActive ? $t('desactiverBruitages') : $t('activerBruitages')" @click="gererBruitages"><i class="material-icons" aria-hidden="true">{{ audioActive ? 'volume_off' : 'volume_up' }}</i></button>
 						<button type="button" :disabled="disabled" :title="$t('rechargerDonnees')" :aria-label="$t('rechargerDonnees')" @click="rechargerDonnees('notification')"><i class="material-icons" aria-hidden="true">sync</i></button>
 						<button type="button" :disabled="disabled" :title="$t('afficherParametres')" :aria-label="$t('afficherParametres')" @click="afficherModaleParametres"><img :src="'/avatars/' + avatar" alt=""></button>
 					</div>
@@ -185,7 +187,15 @@ export default {
 				points: 1000,
 				pointsRetranchesActives: false,
 				pointsRetranches: 500,
-				scoreNegatif: false
+				scoreNegatif: false,
+				sonBuzzer: 'classique',
+				sonBonneReponse: 'defaut',
+				sonMauvaiseReponse: 'defaut'
+			},
+			sons: {
+				sonBuzzer: ['classique', 'sonnette', 'bip', 'jeu', 'klaxon', 'arcade', 'gong', 'sifflet', 'laser', 'piece', 'alarme', 'xylophone', 'aucun'],
+				sonBonneReponse: ['defaut', 'carillon', 'fanfare', 'ding', 'victoire', 'aucun'],
+				sonMauvaiseReponse: ['defaut', 'trombone', 'buzz', 'bip', 'erreur', 'aucun']
 			},
 			progression: 0,
 			score: 0,
@@ -200,6 +210,8 @@ export default {
 			icone: 'pending',
 			audio: '',
 			audioInitialise: false,
+			audioBuzzer: null,
+			audioActive: true,
 			verrouVeilleAPI: false,
 			verrouVeille: '',
 			utilisateurBanni: false,
@@ -256,6 +268,18 @@ export default {
 			if (!this.options.hasOwnProperty('scoreNegatif')) {
 				this.options.scoreNegatif = false
 			}
+			if (!this.sons.sonBuzzer.includes(this.options.sonBuzzer)) {
+				this.options.sonBuzzer = 'classique'
+			}
+			if (!this.sons.sonBonneReponse.includes(this.options.sonBonneReponse)) {
+				this.options.sonBonneReponse = 'defaut'
+			}
+			if (!this.sons.sonMauvaiseReponse.includes(this.options.sonMauvaiseReponse)) {
+				this.options.sonMauvaiseReponse = 'defaut'
+			}
+		}
+		if (localStorage.getItem('digibuzzer_bruitages') === 'desactives') {
+			this.audioActive = false
 		}
 		if (this.donnees.hasOwnProperty('textes')) {
 			this.textes = this.donnees.textes
@@ -467,6 +491,15 @@ export default {
 		envoyerReponse () {
 			if (this.reponse === true && this.premiereReponse === '' && this.reponses[this.indexQuestion].includes(this.identifiant) === false) {
 				this.chargement = true
+				const chemin = this.cheminSon('sonBuzzer', this.options.sonBuzzer)
+				if (this.audioActive && chemin !== '') {
+					if (!this.audioBuzzer) {
+						this.audioBuzzer = new Audio()
+					}
+					this.audioBuzzer.pause()
+					this.audioBuzzer.src = chemin
+					this.audioBuzzer.play().catch(() => {})
+				}
 				const date = new Date().getTime()
 				this.$socket.emit('reponse', { salle: this.salle, identifiant: this.identifiant, date: date })
 			}
@@ -520,6 +553,15 @@ export default {
 					this.options = this.donnees.options
 					if (!this.options.hasOwnProperty('scoreNegatif')) {
 						this.options.scoreNegatif = false
+					}
+					if (!this.sons.sonBuzzer.includes(this.options.sonBuzzer)) {
+						this.options.sonBuzzer = 'classique'
+					}
+					if (!this.sons.sonBonneReponse.includes(this.options.sonBonneReponse)) {
+						this.options.sonBonneReponse = 'defaut'
+					}
+					if (!this.sons.sonMauvaiseReponse.includes(this.options.sonMauvaiseReponse)) {
+						this.options.sonMauvaiseReponse = 'defaut'
 					}
 				}
 				if (this.donnees.hasOwnProperty('textes')) {
@@ -602,6 +644,33 @@ export default {
 					event.preventDefault()
 					premier.focus()
 				}
+			}
+		},
+		cheminSon (type, son) {
+			if (!this.sons[type] || !this.sons[type].includes(son) || son === 'aucun') return ''
+			if (type === 'sonBonneReponse') {
+				return '/fx/vrai-' + son + '.mp3'
+			} else if (type === 'sonMauvaiseReponse') {
+				return '/fx/faux-' + son + '.mp3'
+			}
+			return '/fx/buzzer-' + son + '.mp3'
+		},
+		lireSon (chemin) {
+			if (!this.audioActive || chemin === '') return
+			this.audio.src = chemin
+			this.audio.play().catch(() => {})
+		},
+		gererBruitages () {
+			this.audioActive = !this.audioActive
+			this.$nextTick(() => {
+				document.querySelector('#conteneur-fx')?.focus()
+			})
+			if (this.audioActive) {
+				localStorage.setItem('digibuzzer_bruitages', 'actives')
+			} else {
+				this.audio.pause()
+				this.audioBuzzer?.pause()
+				localStorage.setItem('digibuzzer_bruitages', 'desactives')
 			}
 		},
 		async initialiserVerrouVeilleAudio () {
@@ -691,8 +760,7 @@ export default {
 				if (identifiant === this.identifiant) {
 					this.modale = 'reponse'
 					this.icone = 'pending'
-					this.audio.src = '/fx/reponse.mp3'
-					this.audio.play()
+					this.lireSon('/fx/reponse.mp3')
 					if (this.options.reponses === 'ecrites') {
 						this.$nextTick(() => {
 							document.querySelector('#modale-reponse textarea')?.focus()
@@ -710,8 +778,7 @@ export default {
 				if (identifiant === this.identifiant) {
 					this.annoncer(this.$t('mauvaiseReponse'))
 					this.icone = 'clear'
-					this.audio.src = '/fx/incorrect.mp3'
-					this.audio.play()
+					this.lireSon(this.cheminSon('sonMauvaiseReponse', this.options.sonMauvaiseReponse))
 					setTimeout(() => {
 						this.modale = ''
 						this.icone = 'pending'
@@ -726,12 +793,12 @@ export default {
 				if (donnees.identifiant === this.identifiant) {
 					this.annoncer(donnees.type === 'mauvaise-reponse' ? this.$t('mauvaiseReponse') : this.$t('bonneReponse'))
 					this.icone = 'thumb_up_alt'
-					this.audio.src = '/fx/correct.mp3'
 					if (donnees.type === 'mauvaise-reponse') {
 						this.icone = 'clear'
-						this.audio.src = '/fx/incorrect.mp3'
+						this.lireSon(this.cheminSon('sonMauvaiseReponse', this.options.sonMauvaiseReponse))
+					} else {
+						this.lireSon(this.cheminSon('sonBonneReponse', this.options.sonBonneReponse))
 					}
-					this.audio.play()
 					setTimeout(() => {
 						this.modale = ''
 						this.icone = 'pending'
@@ -811,7 +878,7 @@ export default {
 	cursor: pointer;
 }
 
-#parametres button:first-child {
+#parametres button:not(:last-child) {
 	margin-right: 20px;
 }
 

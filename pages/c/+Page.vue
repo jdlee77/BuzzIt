@@ -55,6 +55,33 @@
 							</label>
 						</div>
 						<div class="parametre">
+							<h3><label for="son-buzzer">{{ $t('sonBuzzer') }}</label></h3>
+							<div class="conteneur-son">
+								<select id="son-buzzer" name="son-buzzer" :value="options.sonBuzzer" @change="modifierParametres('sonBuzzer', $event.target.value)" :disabled="disabled">
+									<option v-for="son in sons.sonBuzzer" :value="son" :key="'sonBuzzer_' + son">{{ $t('son_' + son) }}</option>
+								</select>
+								<button type="button" class="icone" :disabled="disabled || options.sonBuzzer === 'aucun'" :title="$t('ecouterSon')" :aria-label="$t('ecouterSon')" @click="lireSon('sonBuzzer', options.sonBuzzer)"><i class="material-icons" aria-hidden="true">play_arrow</i></button>
+							</div>
+						</div>
+						<div class="parametre">
+							<h3><label for="son-bonne-reponse">{{ $t('sonBonneReponse') }}</label></h3>
+							<div class="conteneur-son">
+								<select id="son-bonne-reponse" name="son-bonne-reponse" :value="options.sonBonneReponse" @change="modifierParametres('sonBonneReponse', $event.target.value)" :disabled="disabled">
+									<option v-for="son in sons.sonBonneReponse" :value="son" :key="'sonBonneReponse_' + son">{{ $t('son_' + son) }}</option>
+								</select>
+								<button type="button" class="icone" :disabled="disabled || options.sonBonneReponse === 'aucun'" :title="$t('ecouterSon')" :aria-label="$t('ecouterSon')" @click="lireSon('sonBonneReponse', options.sonBonneReponse)"><i class="material-icons" aria-hidden="true">play_arrow</i></button>
+							</div>
+						</div>
+						<div class="parametre">
+							<h3><label for="son-mauvaise-reponse">{{ $t('sonMauvaiseReponse') }}</label></h3>
+							<div class="conteneur-son">
+								<select id="son-mauvaise-reponse" name="son-mauvaise-reponse" :value="options.sonMauvaiseReponse" @change="modifierParametres('sonMauvaiseReponse', $event.target.value)" :disabled="disabled">
+									<option v-for="son in sons.sonMauvaiseReponse" :value="son" :key="'sonMauvaiseReponse_' + son">{{ $t('son_' + son) }}</option>
+								</select>
+								<button type="button" class="icone" :disabled="disabled || options.sonMauvaiseReponse === 'aucun'" :title="$t('ecouterSon')" :aria-label="$t('ecouterSon')" @click="lireSon('sonMauvaiseReponse', options.sonMauvaiseReponse)"><i class="material-icons" aria-hidden="true">play_arrow</i></button>
+							</div>
+						</div>
+						<div class="parametre">
 							<h3>{{ $t('pointsBonneReponse') }}</h3>
 							<input type="number" :aria-label="$t('pointsBonneReponse')" name="points-bonne-reponse" :value="options.points" :min="1" @change="modifierParametres('points', $event.target.value)" :disabled="disabled">
 						</div>
@@ -164,6 +191,7 @@
 					</div>
 
 					<div id="boutons">
+						<button type="button" id="conteneur-fx" :disabled="disabled" :title="audioActive ? $t('desactiverBruitages') : $t('activerBruitages')" :aria-label="audioActive ? $t('desactiverBruitages') : $t('activerBruitages')" @click="gererBruitages" v-if="options.sonBuzzer !== 'aucun'"><i class="material-icons" aria-hidden="true">{{ audioActive ? 'volume_off' : 'volume_up' }}</i></button>
 						<button type="button" class="recharger" :disabled="disabled" :title="$t('rechargerDonnees')" :aria-label="$t('rechargerDonnees')" @click="rechargerDonnees('notification')"><i class="material-icons" aria-hidden="true">sync</i></button>
 						<button type="button" class="langues" :disabled="disabled" :title="$t('modifierLangue')" :aria-label="$t('modifierLangue')" @click="afficherModaleLangues"><i class="material-icons" aria-hidden="true">language</i></button>
 					</div>
@@ -397,9 +425,18 @@ export default {
 				points: 1000,
 				pointsRetranchesActives: false,
 				pointsRetranches: 500,
-				scoreNegatif: false
-				
+				scoreNegatif: false,
+				sonBuzzer: 'classique',
+				sonBonneReponse: 'defaut',
+				sonMauvaiseReponse: 'defaut'
 			},
+			sons: {
+				sonBuzzer: ['classique', 'sonnette', 'bip', 'jeu', 'klaxon', 'arcade', 'gong', 'sifflet', 'laser', 'piece', 'alarme', 'xylophone', 'aucun'],
+				sonBonneReponse: ['defaut', 'carillon', 'fanfare', 'ding', 'victoire', 'aucun'],
+				sonMauvaiseReponse: ['defaut', 'trombone', 'buzz', 'bip', 'erreur', 'aucun']
+			},
+			audio: null,
+			audioActive: true,
 			indexQuestion: -1,
 			statutQuestion: '',
 			premiereReponse: '',
@@ -550,6 +587,18 @@ export default {
 			if (!this.options.hasOwnProperty('scoreNegatif')) {
 				this.options.scoreNegatif = false
 			}
+			if (!this.sons.sonBuzzer.includes(this.options.sonBuzzer)) {
+				this.options.sonBuzzer = 'classique'
+			}
+			if (!this.sons.sonBonneReponse.includes(this.options.sonBonneReponse)) {
+				this.options.sonBonneReponse = 'defaut'
+			}
+			if (!this.sons.sonMauvaiseReponse.includes(this.options.sonMauvaiseReponse)) {
+				this.options.sonMauvaiseReponse = 'defaut'
+			}
+		}
+		if (localStorage.getItem('digibuzzer_bruitages') === 'desactives') {
+			this.audioActive = false
 		}
 		if (this.donnees.hasOwnProperty('textes')) {
 			this.textes = this.donnees.textes
@@ -803,6 +852,36 @@ export default {
 				this.pointsRetranches = valeur
 			}
 		},
+		cheminSon (type, son) {
+			if (!this.sons[type] || !this.sons[type].includes(son) || son === 'aucun') return ''
+			if (type === 'sonBonneReponse') {
+				return '/fx/vrai-' + son + '.mp3'
+			} else if (type === 'sonMauvaiseReponse') {
+				return '/fx/faux-' + son + '.mp3'
+			}
+			return '/fx/buzzer-' + son + '.mp3'
+		},
+		lireSon (type, son) {
+			const chemin = this.cheminSon(type, son)
+			if (chemin === '') return
+			if (!this.audio) {
+				this.audio = new Audio()
+			}
+			this.audio.pause()
+			this.audio.src = chemin
+			this.audio.play().catch(() => {})
+		},
+		gererBruitages () {
+			this.audioActive = !this.audioActive
+			this.$nextTick(() => {
+				document.querySelector('#conteneur-fx')?.focus()
+			})
+			if (this.audioActive) {
+				localStorage.setItem('digibuzzer_bruitages', 'actives')
+			} else {
+				localStorage.setItem('digibuzzer_bruitages', 'desactives')
+			}
+		},
 		lancer () {
 			this.chargement = true
 			axios.post(this.hote + '/api/modifier-statut-salle', {
@@ -1025,6 +1104,15 @@ export default {
 					if (!this.options.hasOwnProperty('scoreNegatif')) {
 						this.options.scoreNegatif = false
 					}
+					if (!this.sons.sonBuzzer.includes(this.options.sonBuzzer)) {
+						this.options.sonBuzzer = 'classique'
+					}
+					if (!this.sons.sonBonneReponse.includes(this.options.sonBonneReponse)) {
+						this.options.sonBonneReponse = 'defaut'
+					}
+					if (!this.sons.sonMauvaiseReponse.includes(this.options.sonMauvaiseReponse)) {
+						this.options.sonMauvaiseReponse = 'defaut'
+					}
 				}
 				if (this.donnees.hasOwnProperty('textes')) {
 					this.textes = this.donnees.textes
@@ -1187,6 +1275,9 @@ export default {
 					this.points = this.options.points
 					this.pointsRetranches = this.options.pointsRetranches
 					this.modale = 'utilisateur'
+					if (this.audioActive) {
+						this.lireSon('sonBuzzer', this.options.sonBuzzer)
+					}
 					this.$socket.emit('premierereponse', { salle: this.salle, identifiant: reponse.identifiant, indexQuestion: this.indexQuestion })
 					this.$nextTick(() => {
 						document.querySelector('#points')?.focus()
@@ -1287,7 +1378,8 @@ export default {
 	cursor: pointer;
 }
 
-#boutons .recharger {
+#boutons .recharger,
+#boutons #conteneur-fx {
 	margin-right: 20px;
 }
 
@@ -1379,6 +1471,38 @@ export default {
 
 #section-parametres .parametre {
 	margin-right: 30px;
+}
+
+#section-parametres .conteneur-son {
+	display: flex;
+	align-items: center;
+	margin-bottom: 15px;
+}
+
+#section-parametres select {
+	font-size: 16px;
+	font-weight: 400;
+	border: 1px solid #ddd;
+	border-radius: 4px;
+	padding: 5px 30px 5px 10px;
+	background: #fff url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" height="14" viewBox="0 0 29 14" width="29"><path fill="%23000000" d="M9.37727 3.625l5.08154 6.93523L19.54036 3.625" /></svg>') center right no-repeat;
+	cursor: pointer;
+}
+
+#section-parametres select:disabled {
+	cursor: default;
+}
+
+#section-parametres .conteneur-son .icone {
+	font-size: 24px;
+	line-height: 1;
+	margin-left: 10px;
+	cursor: pointer;
+}
+
+#section-parametres .conteneur-son .icone:disabled {
+	opacity: 0.4;
+	cursor: default;
 }
 
 #section-parametres .bouton-radio {
