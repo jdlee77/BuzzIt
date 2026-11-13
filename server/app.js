@@ -57,6 +57,10 @@ async function demarrerServeur () {
 	const longueurMaxTitre = 300
 	const longueurMaxNom = 100
 	const longueurMaxTexte = 5000
+	const longueurMaxNomGroupe = 50
+	const longueurMaxIdentifiant = 50
+	const nombreMaxGroupes = 50
+	const nombreMaxMembres = 500
 	let langueParDefaut = 'fr'
 	if (process.env.VITE_DEFAULT_LANGUAGE && langues.includes(process.env.VITE_DEFAULT_LANGUAGE)) {
 		langueParDefaut = process.env.VITE_DEFAULT_LANGUAGE
@@ -371,6 +375,8 @@ async function demarrerServeur () {
 			donnees.resultats = []
 			donnees.utilisateurs = []
 			donnees.bonus = []
+			donnees.modeGroupes = false
+			donnees.groupes = []
 			await db.HSET('salles:' + salle, ['identifiant', req.session.identifiant, 'titre', titre, 'statut', '', 'donnees', JSON.stringify(donnees), 'date', date])
 			req.session.nom = ''
 			req.session.avatar = ''
@@ -708,7 +714,34 @@ async function demarrerServeur () {
 				if (!donneesSalle.hasOwnProperty('donnees')) return socket.emit('erreur')
 				const donneesReponse = analyserJSON(donneesSalle.donnees, {})
 				donneesReponse.utilisateursBannis = utilisateursBannis
+				let groupesModifies = false
+				if (typeof identifiant === 'string' && Array.isArray(donneesReponse.groupes)) {
+					let groupesBannis = (Array.isArray(donneesReponse.groupesBannis) ? donneesReponse.groupesBannis : []).filter((entree) => entree && typeof entree.identifiant === 'string')
+					if (type === 'banni') {
+						donneesReponse.groupes.forEach((groupe) => {
+							if (Array.isArray(groupe.membres) && groupe.membres.includes(identifiant)) {
+								groupe.membres = groupe.membres.filter((membre) => membre !== identifiant)
+								groupesBannis = groupesBannis.filter((entree) => entree.identifiant !== identifiant)
+								groupesBannis.push({ identifiant: identifiant, groupe: groupe.identifiant })
+								groupesModifies = true
+							}
+						})
+					} else {
+						const entree = groupesBannis.find((item) => item.identifiant === identifiant)
+						groupesBannis = groupesBannis.filter((item) => item.identifiant !== identifiant)
+						const groupe = entree ? donneesReponse.groupes.find((item) => item.identifiant === entree.groupe) : null
+						const participantAffecte = donneesReponse.groupes.some((item) => Array.isArray(item.membres) && item.membres.includes(identifiant))
+						if (groupe && Array.isArray(groupe.membres) && !participantAffecte && groupe.membres.length < nombreMaxMembres) {
+							groupe.membres.push(identifiant)
+							groupesModifies = true
+						}
+					}
+					donneesReponse.groupesBannis = groupesBannis
+				}
 				await db.HSET('salles:' + salle, 'donnees', JSON.stringify(donneesReponse))
+				if (groupesModifies) {
+					envoyerGroupes(io.to(salle), donneesReponse)
+				}
 				if (type === 'banni') {
 					socket.to(salle).emit('utilisateurbanni', identifiant)
 				} else {
@@ -720,6 +753,63 @@ async function demarrerServeur () {
 			}
 		})
 	
+		socket.on('groupes', async (donnees) => {
+			const salle = donnees?.salle
+			if (!verifierAdmin(req, salle)) return socket.emit('erreur')
+			try {
+				const donneesReponse = await recupererDonneesSalle(socket, salle)
+				if (!donneesReponse) return
+				const modeGroupes = donnees.modeGroupes
+				const groupes = donnees.groupes
+				if (typeof modeGroupes !== 'boolean' || !verifierGroupes(groupes)) {
+					envoyerGroupes(socket, donneesReponse)
+					return socket.emit('erreur')
+				}
+				if (parseInt(donneesReponse.indexQuestion) > -1) {
+					envoyerGroupes(socket, donneesReponse)
+					return socket.emit('groupesverrouilles')
+				}
+				donneesReponse.modeGroupes = modeGroupes
+				donneesReponse.groupes = groupes.map((groupe) => ({ identifiant: groupe.identifiant, nom: groupe.nom, membres: groupe.membres }))
+				await db.HSET('salles:' + salle, 'donnees', JSON.stringify(donneesReponse))
+				envoyerGroupes(io.to(salle), donneesReponse)
+				req.session.cookie.expires = new Date(Date.now() + dureeSession)
+				await sauvegarderSession(req)
+			} catch (err) {
+				console.error(err.stack)
+				socket.emit('erreur')
+			}
+		})
+
+		socket.on('affectergroupe', async (donnees) => {
+			const salle = donnees?.salle
+			if (!verifierAdmin(req, salle)) return socket.emit('erreur')
+			const identifiant = donnees.identifiant
+			const identifiantGroupe = donnees.groupe
+			if (!verifierChaine(identifiant, longueurMaxIdentifiant) || identifiant === '' || typeof identifiantGroupe !== 'string') return socket.emit('erreur')
+			try {
+				const donneesReponse = await recupererDonneesSalle(socket, salle)
+				if (!donneesReponse) return
+				const groupes = Array.isArray(donneesReponse.groupes) ? donneesReponse.groupes : []
+				const groupe = groupes.find((item) => item.identifiant === identifiantGroupe)
+				const participantConnu = Array.isArray(donneesReponse.utilisateurs) && donneesReponse.utilisateurs.some((utilisateur) => utilisateur.identifiant === identifiant)
+				const participantBanni = Array.isArray(donneesReponse.utilisateursBannis) && donneesReponse.utilisateursBannis.includes(identifiant)
+				const participantAffecte = groupes.some((item) => Array.isArray(item.membres) && item.membres.includes(identifiant))
+				if (donneesReponse.modeGroupes !== true || !groupe || !Array.isArray(groupe.membres) || !participantConnu || participantBanni || participantAffecte || groupe.membres.length >= nombreMaxMembres) {
+					envoyerGroupes(socket, donneesReponse)
+					return socket.emit('erreur')
+				}
+				groupe.membres.push(identifiant)
+				await db.HSET('salles:' + salle, 'donnees', JSON.stringify(donneesReponse))
+				envoyerGroupes(io.to(salle), donneesReponse)
+				req.session.cookie.expires = new Date(Date.now() + dureeSession)
+				await sauvegarderSession(req)
+			} catch (err) {
+				console.error(err.stack)
+				socket.emit('erreur')
+			}
+		})
+
 		socket.on('informations', async (donnees) => {
 			try {
 				const salle = donnees.salle
@@ -765,9 +855,11 @@ async function demarrerServeur () {
 				donneesSalle = donneesSalle ? { ...donneesSalle } : {}
 				if (!donneesSalle.hasOwnProperty('donnees')) return socket.emit('erreur')
 				const donnees = analyserJSON(donneesSalle.donnees, {})
+				if (donnees.modeGroupes === true && !verifierGroupesAvecMembres(donnees.groupes)) return socket.emit('groupesvides')
 				donnees.indexQuestion = indexQuestion
 				donnees.statutQuestion = 'question'
 				donnees.premiereReponse = ''
+				donnees.repondant = ''
 				donnees.reponses.push([])
 				donnees.resultats.push([])
 				if (donnees.hasOwnProperty('options') && donnees.options.reponses === 'ecrites') {
@@ -831,8 +923,10 @@ async function demarrerServeur () {
 			io.to(donnees.salle).emit('texte', donnees)
 		})
 	
-		socket.on('premierereponse', async ({ salle, identifiant, indexQuestion }) => {
+		socket.on('premierereponse', async ({ salle, identifiant, repondant, indexQuestion }) => {
 			if (!verifierAdmin(req, salle)) return socket.emit('erreur')
+			if (repondant === undefined) repondant = ''
+			if (!verifierChaine(repondant, longueurMaxIdentifiant)) return socket.emit('erreur')
 			try {
 				const salleExiste = await db.EXISTS('salles:' + salle)
 				if (salleExiste === 0) return socket.emit('erreursalle')
@@ -840,11 +934,18 @@ async function demarrerServeur () {
 				donneesSalle = donneesSalle ? { ...donneesSalle } : {}
 				if (!donneesSalle.hasOwnProperty('donnees')) return socket.emit('erreur')
 				const donnees = analyserJSON(donneesSalle.donnees, {})
+				if (donnees.modeGroupes === true) {
+					const groupe = Array.isArray(donnees.groupes) ? donnees.groupes.find((item) => item.identifiant === identifiant) : null
+					if (!groupe || !Array.isArray(groupe.membres) || !groupe.membres.includes(repondant)) return socket.emit('erreur')
+				} else if (repondant !== '' && repondant !== identifiant) {
+					return socket.emit('erreur')
+				}
 				donnees.premiereReponse = identifiant
+				donnees.repondant = repondant
 				if (donnees.hasOwnProperty('reponses') && donnees.reponses[indexQuestion]) {
 					donnees.reponses[indexQuestion].push(identifiant)
 					await db.HSET('salles:' + salle, 'donnees', JSON.stringify(donnees))
-					io.to(salle).emit('premierereponse', identifiant)
+					io.to(salle).emit('premierereponse', identifiant, repondant)
 					req.session.cookie.expires = new Date(Date.now() + dureeSession)
 					await sauvegarderSession(req)
 				}
@@ -887,6 +988,7 @@ async function demarrerServeur () {
 				if (!donneesSalle.hasOwnProperty('donnees')) return socket.emit('erreur')
 				const donnees = analyserJSON(donneesSalle.donnees, {})
 				donnees.premiereReponse = ''
+				donnees.repondant = ''
 				await db.HSET('salles:' + salle, 'donnees', JSON.stringify(donnees))
 				io.to(salle).emit('reponseannulee', identifiant)
 				req.session.cookie.expires = new Date(Date.now() + dureeSession)
@@ -910,6 +1012,7 @@ async function demarrerServeur () {
 					donnees.statutQuestion = ''
 				} else {
 					donnees.premiereReponse = ''
+					donnees.repondant = ''
 				}
 				if (donnees.hasOwnProperty('resultats') && donnees.resultats[indexQuestion]) {
 					donnees.resultats[indexQuestion].push({ identifiant: identifiant, points: parseInt(points) })
@@ -967,6 +1070,46 @@ async function demarrerServeur () {
 
 	const verifierChaine = (valeur, longueurMax) => {
 		return typeof valeur === 'string' && valeur.length <= longueurMax
+	}
+
+	const verifierGroupes = (groupes) => {
+		if (!Array.isArray(groupes) || groupes.length > nombreMaxGroupes) return false
+		const identifiants = new Set()
+		const membres = new Set()
+		for (const groupe of groupes) {
+			if (!groupe || typeof groupe !== 'object') return false
+			if (typeof groupe.identifiant !== 'string' || !/^g[0-9a-z]{1,20}$/.test(groupe.identifiant) || identifiants.has(groupe.identifiant)) return false
+			identifiants.add(groupe.identifiant)
+			if (!verifierChaine(groupe.nom, longueurMaxNomGroupe) || groupe.nom.trim() === '') return false
+			if (!Array.isArray(groupe.membres) || groupe.membres.length > nombreMaxMembres) return false
+			for (const membre of groupe.membres) {
+				if (!verifierChaine(membre, longueurMaxIdentifiant) || membre === '' || membres.has(membre)) return false
+				membres.add(membre)
+			}
+		}
+		return true
+	}
+
+	const verifierGroupesAvecMembres = (groupes) => {
+		return Array.isArray(groupes) && groupes.some((groupe) => groupe && Array.isArray(groupe.membres) && groupe.membres.length > 0)
+	}
+
+	const recupererDonneesSalle = async (socket, salle) => {
+		const salleExiste = await db.EXISTS('salles:' + salle)
+		if (salleExiste === 0) {
+			socket.emit('erreursalle')
+			return null
+		}
+		const donneesSalle = await db.HGETALL('salles:' + salle)
+		if (!donneesSalle || !Object.prototype.hasOwnProperty.call(donneesSalle, 'donnees')) {
+			socket.emit('erreur')
+			return null
+		}
+		return analyserJSON(donneesSalle.donnees, {})
+	}
+
+	const envoyerGroupes = (destination, donnees) => {
+		destination.emit('groupes', { modeGroupes: donnees.modeGroupes === true, groupes: Array.isArray(donnees.groupes) ? donnees.groupes : [] })
 	}
 
 	const verifierInformations = (nom, avatar) => {

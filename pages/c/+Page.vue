@@ -114,6 +114,8 @@
 					</div>
 				</div>
 
+				<Groupes :definir-couleur-groupe="definirCouleurGroupe" :mode-groupes="modeGroupes" :groupes="groupes" :participants="participantsAvecNom" :utilisateurs="donnees.utilisateurs || []" :disabled="disabled" @modifier="modifierGroupes" />
+
 				<div class="section">
 					<h3>{{ $t('listeParticipants') }}</h3>
 					<div class="utilisateurs" v-if="utilisateursConnectes.length > 0">
@@ -165,13 +167,34 @@
 					</div>
 				</div>
 
+				<div class="section" v-if="modeGroupes">
+					<h3>{{ $t('listeGroupes') }}</h3>
+					<div class="utilisateurs" v-if="groupesClasses.length > 0">
+						<div class="utilisateur groupe" v-for="groupe in groupesClasses" :key="'groupe_ferme_' + groupe.identifiant">
+							<span class="entete-groupe">
+								<span class="icone-groupe" :style="{ backgroundColor: definirCouleurGroupe(groupe.nom) }" aria-hidden="true"><i class="material-icons">groups</i></span>
+								<span class="nom-groupe">{{ groupe.nom }}</span>
+							</span>
+							<ul class="membres-groupe" v-if="groupe.membres.length > 0">
+								<li class="membre" v-for="membre in groupe.membres" :key="'membre_ferme_' + groupe.identifiant + '_' + membre">
+									<span class="avatar-membre"><img :src="'/avatars/' + definirInfosParticipant(membre).avatar" alt="" v-if="definirInfosParticipant(membre).avatar !== ''"></span>
+									<span class="nom-membre">{{ definirInfosParticipant(membre).nom }}</span>
+								</li>
+							</ul>
+							<span class="membres-groupe vide" v-else>{{ $t('aucunMembre') }}</span>
+							<span class="score">{{ groupe.score }}</span>
+						</div>
+					</div>
+					<span class="vide" v-else>{{ $t('aucunGroupe') }}</span>
+				</div>
+
 				<div class="section">
 					<h3>{{ $t('listeParticipants') }}</h3>
 					<div class="utilisateurs" v-if="donneesUtilisateurs.length > 0">
 						<div class="utilisateur" :class="{'banni': utilisateur.banni}" v-for="(utilisateur, index) in donneesUtilisateurs" :key="'utilisateur_' + index">
 							<span class="avatar"><img :src="'/avatars/' + utilisateur.avatar" :alt="'avatar' + index"></span>
 							<span class="nom">{{ utilisateur.nom }}</span>
-							<span class="score">{{ utilisateur.score }}</span>
+							<span class="score" v-if="!modeGroupes">{{ utilisateur.score }}</span>
 						</div>
 					</div>
 					<span class="vide" v-else>{{ $t('aucunParticipant') }}</span>
@@ -199,31 +222,71 @@
 			</header>
 
 			<div id="conteneur" tabindex="-1" class="ascenseur avec-footer">
+				<Groupes v-if="indexQuestion === -1" :definir-couleur-groupe="definirCouleurGroupe" :mode-groupes="modeGroupes" :groupes="groupes" :participants="participantsAvecNom" :utilisateurs="donnees.utilisateurs || []" :disabled="disabled" @modifier="modifierGroupes" />
+
 				<div class="section">
-					<h3>{{ $t('listeParticipants') }}</h3>
-					<div class="utilisateurs" v-if="utilisateursConnectes.length > 0 && !classement">
-						<div class="utilisateur" :class="{'desactive': statutQuestion === 'reponses' && reponses[indexQuestion].includes(utilisateur.identifiant)}" v-for="(utilisateur, index) in utilisateursConnectes" :key="'utilisateur_connecte_' + index">
-							<button type="button" class="bannir" :disabled="disabled" :title="$t('bannirParticipant')" :aria-label="$t('bannirParticipant')" @click="bannir(utilisateur.identifiant)"><i class="material-icons" aria-hidden="true">block</i></button>
-							<span class="avatar"><img :src="'/avatars/' + utilisateur.avatar" :alt="'avatar' + index"></span>
-							<span class="nom">{{ utilisateur.nom }}</span>
-							<span class="score">
-								<button type="button" :disabled="disabled" :title="$t('modifierScore')" :aria-label="$t('modifierScore')" @click="afficherModifierScore(utilisateur.identifiant)">{{ definirScore(utilisateur.identifiant) }}</button>
-								<button type="button" class="modifier" :disabled="disabled" :title="$t('modifierScore')" :aria-label="$t('modifierScore')" @click="afficherModifierScore(utilisateur.identifiant)"><i class="material-icons" aria-hidden="true">edit</i></button>
-							</span>
+					<template v-if="modeGroupes && indexQuestion > -1">
+						<h3>{{ $t('listeGroupes') }}</h3>
+						<div class="utilisateurs" v-if="groupesAffiches.length > 0">
+							<div class="utilisateur groupe" :class="{'desactive': statutQuestion === 'reponses' && reponses[indexQuestion].includes(groupe.identifiant)}" v-for="groupe in groupesAffiches" :key="'groupe_' + groupe.identifiant">
+								<span class="entete-groupe">
+									<span class="icone-groupe" :style="{ backgroundColor: definirCouleurGroupe(groupe.nom) }" aria-hidden="true"><i class="material-icons">groups</i></span>
+									<span class="nom-groupe">{{ groupe.nom }}</span>
+								</span>
+								<ul class="membres-groupe" v-if="groupe.membres.length > 0">
+									<li class="membre" v-for="membre in groupe.membres" :key="'membre_' + groupe.identifiant + '_' + membre">
+										<span class="avatar-membre"><img :src="'/avatars/' + definirInfosParticipant(membre).avatar" alt="" v-if="definirInfosParticipant(membre).avatar !== ''"></span>
+										<span class="nom-membre">{{ definirInfosParticipant(membre).nom }}</span>
+										<button type="button" class="bannir" :disabled="disabled" :title="$t('bannirParticipant')" :aria-label="$t('bannirParticipant') + ' ' + definirInfosParticipant(membre).nom" @click="bannir(membre)"><i class="material-icons" aria-hidden="true">block</i></button>
+									</li>
+								</ul>
+								<span class="membres-groupe vide" v-else>{{ $t('aucunMembre') }}</span>
+								<span class="score">
+									<button type="button" :disabled="disabled" :title="$t('modifierScore')" :aria-label="$t('modifierScore') + ' ' + groupe.nom" @click="afficherModifierScore(groupe.identifiant)">{{ groupe.score }}</button>
+									<button type="button" class="modifier" :disabled="disabled" :title="$t('modifierScore')" :aria-label="$t('modifierScore') + ' ' + groupe.nom" @click="afficherModifierScore(groupe.identifiant)"><i class="material-icons" aria-hidden="true">edit</i></button>
+								</span>
+							</div>
 						</div>
-					</div>
-					<div class="utilisateurs" v-else-if="utilisateursClasses.length > 0 && classement">
-						<div class="utilisateur" :class="{'desactive': statutQuestion === 'reponses' && reponses[indexQuestion].includes(utilisateur.identifiant)}" v-for="(utilisateur, index) in utilisateursClasses" :key="'utilisateur_connecte_' + index">
-							<button type="button" class="bannir" :disabled="disabled" :title="$t('bannirParticipant')" :aria-label="$t('bannirParticipant')" @click="bannir(utilisateur.identifiant)"><i class="material-icons" aria-hidden="true">block</i></button>
-							<span class="avatar"><img :src="'/avatars/' + utilisateur.avatar" :alt="'avatar' + index"></span>
-							<span class="nom">{{ utilisateur.nom }}</span>
-							<span class="score">
-								<button type="button" :disabled="disabled" :title="$t('modifierScore')" :aria-label="$t('modifierScore')" @click="afficherModifierScore(utilisateur.identifiant)">{{ utilisateur.score }}</button>
-								<button type="button" class="modifier" :disabled="disabled" :title="$t('modifierScore')" :aria-label="$t('modifierScore')" @click="afficherModifierScore(utilisateur.identifiant)"><i class="material-icons" aria-hidden="true">edit</i></button>
-							</span>
+						<span class="vide" v-else>{{ $t('aucunGroupe') }}</span>
+						<h3 v-if="participantsNonAffectes.length > 0">{{ $t('participantsNonAffectes') }}</h3>
+						<div class="utilisateurs" v-if="participantsNonAffectes.length > 0">
+							<div class="utilisateur" v-for="(utilisateur, index) in participantsNonAffectes" :key="'utilisateur_non_affecte_' + utilisateur.identifiant">
+								<button type="button" class="bannir" :disabled="disabled" :title="$t('bannirParticipant')" :aria-label="$t('bannirParticipant')" @click="bannir(utilisateur.identifiant)"><i class="material-icons" aria-hidden="true">block</i></button>
+								<span class="avatar"><img :src="'/avatars/' + utilisateur.avatar" :alt="'avatar' + index"></span>
+								<span class="nom">{{ utilisateur.nom }}</span>
+								<select class="affecter-groupe" value="" :aria-label="$t('groupeDe', { nom: utilisateur.nom })" :disabled="disabled || groupes.length === 0" @change="affecterParticipant(utilisateur.identifiant, $event)">
+									<option value="">{{ $t('nonAffecte') }}</option>
+									<option v-for="groupe in groupes" :value="groupe.identifiant" :key="'affecter_' + utilisateur.identifiant + '_' + groupe.identifiant">{{ groupe.nom }}</option>
+								</select>
+							</div>
 						</div>
-					</div>
-					<span class="vide" v-else>{{ $t('aucunParticipant') }}</span>
+					</template>
+					<template v-else>
+						<h3>{{ $t('listeParticipants') }}</h3>
+						<div class="utilisateurs" v-if="utilisateursConnectes.length > 0 && !classement">
+							<div class="utilisateur" :class="{'desactive': statutQuestion === 'reponses' && reponses[indexQuestion].includes(utilisateur.identifiant)}" v-for="(utilisateur, index) in utilisateursConnectes" :key="'utilisateur_connecte_' + index">
+								<button type="button" class="bannir" :disabled="disabled" :title="$t('bannirParticipant')" :aria-label="$t('bannirParticipant')" @click="bannir(utilisateur.identifiant)"><i class="material-icons" aria-hidden="true">block</i></button>
+								<span class="avatar"><img :src="'/avatars/' + utilisateur.avatar" :alt="'avatar' + index"></span>
+								<span class="nom">{{ utilisateur.nom }}</span>
+								<span class="score">
+									<button type="button" :disabled="disabled" :title="$t('modifierScore')" :aria-label="$t('modifierScore')" @click="afficherModifierScore(utilisateur.identifiant)">{{ definirScore(utilisateur.identifiant) }}</button>
+									<button type="button" class="modifier" :disabled="disabled" :title="$t('modifierScore')" :aria-label="$t('modifierScore')" @click="afficherModifierScore(utilisateur.identifiant)"><i class="material-icons" aria-hidden="true">edit</i></button>
+								</span>
+							</div>
+						</div>
+						<div class="utilisateurs" v-else-if="utilisateursClasses.length > 0 && classement">
+							<div class="utilisateur" :class="{'desactive': statutQuestion === 'reponses' && reponses[indexQuestion].includes(utilisateur.identifiant)}" v-for="(utilisateur, index) in utilisateursClasses" :key="'utilisateur_connecte_' + index">
+								<button type="button" class="bannir" :disabled="disabled" :title="$t('bannirParticipant')" :aria-label="$t('bannirParticipant')" @click="bannir(utilisateur.identifiant)"><i class="material-icons" aria-hidden="true">block</i></button>
+								<span class="avatar"><img :src="'/avatars/' + utilisateur.avatar" :alt="'avatar' + index"></span>
+								<span class="nom">{{ utilisateur.nom }}</span>
+								<span class="score">
+									<button type="button" :disabled="disabled" :title="$t('modifierScore')" :aria-label="$t('modifierScore')" @click="afficherModifierScore(utilisateur.identifiant)">{{ utilisateur.score }}</button>
+									<button type="button" class="modifier" :disabled="disabled" :title="$t('modifierScore')" :aria-label="$t('modifierScore')" @click="afficherModifierScore(utilisateur.identifiant)"><i class="material-icons" aria-hidden="true">edit</i></button>
+								</span>
+							</div>
+						</div>
+						<span class="vide" v-else>{{ $t('aucunParticipant') }}</span>
+					</template>
 					<h3 class="bannis" v-if="utilisateursBannis.length > 0">
 						<span>{{ $t('listeParticipantsBannis') }}</span>
 						<button type="button" class="afficher-bannis" :disabled="disabled" :title="$t('masquerListe')" :aria-label="$t('masquerListe')" @click="utilisateursBannisVisibles = !utilisateursBannisVisibles" v-if="utilisateursBannisVisibles"><i class="material-icons" aria-hidden="true">unfold_less</i></button>
@@ -234,7 +297,7 @@
 							<button type="button" class="bannir" :disabled="disabled" :title="$t('autoriserParticipant')" :aria-label="$t('autoriserParticipant')" @click="autoriser(utilisateur.identifiant)"><i class="material-icons" aria-hidden="true">check_circle</i></button>
 							<span class="avatar"><img :src="'/avatars/' + utilisateur.avatar" :alt="'avatar' + index"></span>
 							<span class="nom">{{ utilisateur.nom }}</span>
-							<span class="score">{{ definirScore(utilisateur.identifiant) }}</span>
+							<span class="score" v-if="!modeGroupes">{{ definirScore(utilisateur.identifiant) }}</span>
 						</div>
 					</div>
 				</div>
@@ -310,6 +373,10 @@
 						</div>
 						<div id="nom-utilisateur-modale" class="nom">
 							{{ definirNom() }}
+						</div>
+						<div class="nom-groupe" v-if="modeGroupes">
+							<span class="icone-groupe" :style="{ backgroundColor: definirCouleurGroupe(definirNomGroupe(premiereReponse)) }" aria-hidden="true"><i class="material-icons">groups</i></span>
+							<span>{{ definirNomGroupe(premiereReponse) }}</span>
 						</div>
 						<div class="texte" v-if="options.reponses === 'ecrites'">
 							<label for="texte">{{ $t('reponse') }}</label>
@@ -399,6 +466,27 @@ import ChargementPage from '#root/components/chargement-page.vue'
 import Chargement from '#root/components/chargement.vue'
 import Message from '#root/components/message.vue'
 import Notification from '#root/components/notification.vue'
+import Groupes from '#root/components/groupes.vue'
+
+function genererCouleurGroupe (nom) {
+	const texte = String(nom || '').trim()
+	const correspondance = texte.match(/^(.*?)(\d{1,6})$/)
+	let empreinte = 0x811c9dc5
+	for (const caractere of (correspondance ? correspondance[1].trim() : texte)) {
+		empreinte ^= caractere.codePointAt(0)
+		empreinte = Math.imul(empreinte, 0x01000193)
+	}
+	empreinte ^= empreinte >>> 16
+	empreinte = Math.imul(empreinte, 0x85ebca6b)
+	empreinte ^= empreinte >>> 13
+	empreinte = Math.imul(empreinte, 0xc2b2ae35)
+	empreinte ^= empreinte >>> 16
+	let teinte = (empreinte >>> 0) % 360
+	if (correspondance) {
+		teinte = (teinte + parseInt(correspondance[2], 10) * 137.508) % 360
+	}
+	return 'hsl(' + Math.round(teinte) % 360 + ', 60%, 35%)'
+}
 
 export default {
 	name: 'DigibuzzerCreer',
@@ -406,7 +494,8 @@ export default {
 		ChargementPage,
 		Chargement,
 		Message,
-		Notification
+		Notification,
+		Groupes
 	},
 	data () {
 		return {
@@ -437,6 +526,9 @@ export default {
 			},
 			audio: null,
 			audioActive: true,
+			modeGroupes: false,
+			groupes: [],
+			repondant: '',
 			indexQuestion: -1,
 			statutQuestion: '',
 			premiereReponse: '',
@@ -492,6 +584,25 @@ export default {
 				}
 			})
 			return utilisateurs
+		},
+		participantsAvecNom () {
+			return this.utilisateursConnectes.filter((utilisateur) => utilisateur.nom !== '')
+		},
+		participantsNonAffectes () {
+			const membres = this.groupes.flatMap((groupe) => groupe.membres)
+			return this.participantsAvecNom.filter((utilisateur) => !membres.includes(utilisateur.identifiant))
+		},
+		groupesClasses () {
+			const groupes = this.groupes.map((groupe) => ({ ...groupe, score: this.definirScore(groupe.identifiant) }))
+			groupes.sort((a, b) => b.score - a.score)
+			return groupes
+		},
+		groupesAffiches () {
+			if (this.classement) return this.groupesClasses
+			return this.groupes.map((groupe) => ({ ...groupe, score: this.definirScore(groupe.identifiant) }))
+		},
+		identifiantRepondant () {
+			return this.modeGroupes ? this.repondant : this.premiereReponse
 		},
 		texteAssaini () {
 			if (typeof window === 'undefined') return ''
@@ -567,6 +678,7 @@ export default {
 			})
 		}
 		this.premiereReponse = this.donnees.premiereReponse
+		this.definirGroupes(this.donnees)
 		if (this.donnees.hasOwnProperty('options')) {
 			this.options = this.donnees.options
 			if (this.donnees.options.hasOwnProperty('points')) {
@@ -607,7 +719,7 @@ export default {
 			this.modale = 'utilisateur'
 			if (this.options.reponses === 'ecrites' && this.textes[this.indexQuestion] && this.textes[this.indexQuestion].length > 0) {
 				for (let i = 0; i < this.textes[this.indexQuestion].length; i++) {
-					if (this.textes[this.indexQuestion][i].identifiant === this.premiereReponse) {
+					if (this.textes[this.indexQuestion][i].identifiant === this.identifiantRepondant) {
 						this.texte = this.textes[this.indexQuestion][i].texte
 					}
 				}
@@ -703,7 +815,7 @@ export default {
 			return score
 		},
 		definirAvatar () {
-			const identifiant = this.premiereReponse
+			const identifiant = this.identifiantRepondant
 			let avatar = ''
 			this.utilisateurs.forEach((utilisateur) => {
 				if (utilisateur.identifiant === identifiant) {
@@ -713,7 +825,7 @@ export default {
 			return avatar
 		},
 		definirNom () {
-			const identifiant = this.premiereReponse
+			const identifiant = this.identifiantRepondant
 			let nom = ''
 			this.utilisateurs.forEach((utilisateur) => {
 				if (utilisateur.identifiant === identifiant) {
@@ -721,6 +833,36 @@ export default {
 				}
 			})
 			return nom
+		},
+		definirGroupes (donnees) {
+			this.modeGroupes = donnees.modeGroupes === true
+			this.groupes = Array.isArray(donnees.groupes) ? donnees.groupes.filter((groupe) => groupe && Array.isArray(groupe.membres)) : []
+			this.repondant = typeof donnees.repondant === 'string' ? donnees.repondant : ''
+		},
+		modifierGroupes (donnees) {
+			if (this.indexQuestion > -1) return
+			this.modeGroupes = donnees.modeGroupes
+			this.groupes = donnees.groupes
+			this.$socket.emit('groupes', { salle: this.salle, modeGroupes: donnees.modeGroupes, groupes: donnees.groupes })
+		},
+		affecterParticipant (identifiant, event) {
+			const groupe = event.target.value
+			event.target.value = ''
+			if (groupe === '') return
+			this.$socket.emit('affectergroupe', { salle: this.salle, identifiant: identifiant, groupe: groupe })
+		},
+		definirGroupeParticipant (identifiant) {
+			return this.groupes.find((groupe) => groupe.membres.includes(identifiant)) || null
+		},
+		definirCouleurGroupe (nom) {
+			return genererCouleurGroupe(nom)
+		},
+		definirNomGroupe (identifiant) {
+			return this.groupes.find((groupe) => groupe.identifiant === identifiant)?.nom || ''
+		},
+		definirInfosParticipant (identifiant) {
+			const participant = this.utilisateurs.find((utilisateur) => utilisateur.identifiant === identifiant) || (this.donnees.utilisateurs || []).find((utilisateur) => utilisateur.identifiant === identifiant)
+			return { nom: participant?.nom || '?', avatar: participant?.avatar || '' }
 		},
 		definirDonneesUtilisateurs () {
 			const utilisateurs = JSON.parse(JSON.stringify(this.donnees.utilisateurs))
@@ -906,6 +1048,10 @@ export default {
 			})
 		},
 		modifierIndexQuestion () {
+			if (this.modeGroupes && !this.groupes.some((groupe) => groupe.membres.length > 0)) {
+				this.message = this.$t('aucunGroupeAvecMembres')
+				return
+			}
 			this.chargement = true
 			this.$socket.emit('question', { salle: this.salle, indexQuestion: this.indexQuestion + 1 })
 		},
@@ -986,6 +1132,7 @@ export default {
 				this.$socket.emit('reponsecomptabilisee', { salle: this.salle, identifiant: this.premiereReponse, type: type, points: points, indexQuestion: this.indexQuestion })
 				this.modale = ''
 				this.premiereReponse = ''
+				this.repondant = ''
 				this.$nextTick(() => {
 					document.querySelector('footer .bouton:nth-child(2)')?.focus()
 				})
@@ -996,6 +1143,7 @@ export default {
 			this.$socket.emit('reponseannulee', { salle: this.salle, identifiant: this.premiereReponse })
 			this.modale = ''
 			this.premiereReponse = ''
+			this.repondant = ''
 			this.texte = ''
 			this.$nextTick(() => {
 				document.body.focus()
@@ -1029,8 +1177,30 @@ export default {
 				}
 			})
 		},
+		exporterGroupes () {
+			let texte = ''
+			const totalQuestions = this.resultats.length
+			texte += this.$t('groupe') + ',' + this.$t('membres') + ',' + this.$t('total') + ','
+			for (let i = 0; i < totalQuestions; i++) {
+				texte += this.$t('question') + ' ' + (i + 1) + ','
+			}
+			texte += this.$t('bonus') + '\n'
+			this.groupesClasses.forEach((groupe) => {
+				texte += groupe.nom.replace(/,/g, ' ') + ',' + groupe.membres.map((membre) => this.definirInfosParticipant(membre).nom.replace(/,/g, ' ')).join(' / ') + ',' + groupe.score + ','
+				for (let i = 0; i < totalQuestions; i++) {
+					const resultat = this.resultats[i].find((u) => u.identifiant === groupe.identifiant)
+					texte += (resultat ? resultat.points : 0) + ','
+				}
+				const bonus = this.donnees.bonus.find((u) => u.identifiant === groupe.identifiant)
+				texte += (bonus ? bonus.points : 0) + '\n'
+			})
+			const blob = new Blob([texte], { type: 'text/csv;charset=utf-8' })
+			saveAs(blob, this.salle + '.csv')
+		},
 		exporter () {
-			if (this.resultats.length > 0) {
+			if (this.resultats.length > 0 && this.modeGroupes) {
+				this.exporterGroupes()
+			} else if (this.resultats.length > 0) {
 				let texte = ''
 				const totalQuestions = this.resultats.length
 				texte += this.$t('nomOuPseudo') + ',' + this.$t('total') + ','
@@ -1090,6 +1260,7 @@ export default {
 					})
 				}
 				this.premiereReponse = this.donnees.premiereReponse
+				this.definirGroupes(this.donnees)
 				if (this.donnees.hasOwnProperty('options')) {
 					this.options = this.donnees.options
 					if (!this.options.hasOwnProperty('points')) {
@@ -1123,7 +1294,7 @@ export default {
 					this.modale = 'utilisateur'
 					if (this.options.reponses === 'ecrites' && this.textes[this.indexQuestion] && this.textes[this.indexQuestion].length > 0) {
 						for (let i = 0; i < this.textes[this.indexQuestion].length; i++) {
-							if (this.textes[this.indexQuestion][i].identifiant === this.premiereReponse) {
+							if (this.textes[this.indexQuestion][i].identifiant === this.identifiantRepondant) {
 								this.texte = this.textes[this.indexQuestion][i].texte
 							}
 						}
@@ -1253,6 +1424,7 @@ export default {
 				this.indexQuestion = indexQuestion
 				this.statutQuestion = 'question'
 				this.premiereReponse = ''
+				this.repondant = ''
 				this.texte = ''
 				this.reponses.push([])
 				this.resultats.push([])
@@ -1270,15 +1442,23 @@ export default {
 
 			this.$socket.on('reponse', (reponse) => {
 				if (reponse.salle === this.salle && this.premiereReponse === '') {
+					let identifiantJoueur = reponse.identifiant
+					if (this.modeGroupes) {
+						const groupe = this.definirGroupeParticipant(reponse.identifiant)
+						if (!groupe) return
+						identifiantJoueur = groupe.identifiant
+					}
+					if (this.reponses[this.indexQuestion]?.includes(identifiantJoueur)) return
 					this.elementPrecedent = (document.activeElement || document.body)
-					this.premiereReponse = reponse.identifiant
+					this.premiereReponse = identifiantJoueur
+					this.repondant = reponse.identifiant
 					this.points = this.options.points
 					this.pointsRetranches = this.options.pointsRetranches
 					this.modale = 'utilisateur'
 					if (this.audioActive) {
 						this.lireSon('sonBuzzer', this.options.sonBuzzer)
 					}
-					this.$socket.emit('premierereponse', { salle: this.salle, identifiant: reponse.identifiant, indexQuestion: this.indexQuestion })
+					this.$socket.emit('premierereponse', { salle: this.salle, identifiant: identifiantJoueur, repondant: reponse.identifiant, indexQuestion: this.indexQuestion })
 					this.$nextTick(() => {
 						document.querySelector('#points')?.focus()
 					})
@@ -1286,7 +1466,7 @@ export default {
 			})
 
 			this.$socket.on('texte', (donnees) => {
-				if (donnees.salle === this.salle && donnees.identifiant === this.premiereReponse) {
+				if (donnees.salle === this.salle && donnees.identifiant === this.identifiantRepondant) {
 					this.texte = donnees.texte
 					this.$socket.emit('texteenvoye', { salle: this.salle, identifiant: donnees.identifiant, indexQuestion: this.indexQuestion, texte: this.texte })
 				}
@@ -1332,6 +1512,19 @@ export default {
 					this.donnees.bonus.push({ identifiant: donnees.identifiant, points: parseInt(donnees.bonus) })
 				}
 				this.notification = this.$t('scoreModifie')
+			})
+
+			this.$socket.on('groupes', (donnees) => {
+				this.definirGroupes({ modeGroupes: donnees.modeGroupes, groupes: donnees.groupes, repondant: this.repondant })
+			})
+
+			this.$socket.on('groupesverrouilles', () => {
+				this.message = this.$t('groupesVerrouilles')
+			})
+
+			this.$socket.on('groupesvides', () => {
+				this.chargement = false
+				this.message = this.$t('aucunGroupeAvecMembres')
 			})
 
 			this.$socket.on('informations', (donnees) => {
@@ -1595,6 +1788,127 @@ export default {
 	background: #eee;
 }
 
+.utilisateurs .utilisateur .affecter-groupe {
+	display: block;
+	width: 100%;
+	margin-top: 10px;
+	font-size: 14px;
+	border: 1px solid #ddd;
+	border-radius: 4px;
+	padding: 4px 30px 4px 8px;
+	background: #fff url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" height="14" viewBox="0 0 29 14" width="29"><path fill="%23000000" d="M9.37727 3.625l5.08154 6.93523L19.54036 3.625" /></svg>') center right no-repeat;
+	cursor: pointer;
+}
+
+.utilisateurs .utilisateur .affecter-groupe:disabled {
+	cursor: default;
+}
+
+.utilisateurs .utilisateur.groupe {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+}
+
+.utilisateurs .utilisateur.groupe span.entete-groupe {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin-bottom: 12px;
+	text-align: left;
+}
+
+.icone-groupe,
+.utilisateurs .utilisateur.groupe span.icone-groupe {
+	display: inline-flex;
+	justify-content: center;
+	align-items: center;
+	flex-shrink: 0;
+	width: 40px;
+	height: 40px;
+	border-radius: 50%;
+	color: #fff;
+}
+
+.icone-groupe i {
+	font-size: 24px;
+}
+
+.utilisateurs .utilisateur.groupe span.nom-groupe {
+	font-weight: 700;
+	font-size: 17px;
+	text-align: left;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.utilisateurs .utilisateur.groupe .membres-groupe {
+	display: flex;
+	flex-wrap: wrap;
+	align-content: flex-start;
+	gap: 8px;
+	flex-grow: 1;
+	margin-bottom: 10px;
+}
+
+.utilisateurs .utilisateur.groupe span.membres-groupe.vide {
+	display: block;
+	text-align: left;
+	font-size: 16px;
+	color: #555;
+}
+
+.utilisateurs .utilisateur.groupe .membre {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	max-width: 100%;
+	padding: 3px;
+	background: #f5f5f5;
+	border: 1px solid #ddd;
+	border-radius: 2em;
+	font-size: 16px;
+}
+
+.utilisateurs .utilisateur.groupe.desactive .membre {
+	background: #fff;
+}
+
+.utilisateurs .utilisateur.groupe span.avatar-membre {
+	flex-shrink: 0;
+	width: 24px;
+	height: 24px;
+	border-radius: 50%;
+	overflow: hidden;
+	background: #dde3e7;
+}
+
+.utilisateurs .utilisateur.groupe .avatar-membre img {
+	display: block;
+	width: 24px;
+	height: 24px;
+	object-fit: cover;
+}
+
+.utilisateurs .utilisateur.groupe span.nom-membre {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.utilisateurs .utilisateur.groupe .membre .bannir {
+	display: inline-flex;
+	position: static;
+	flex-shrink: 0;
+	font-size: 24px;
+	line-height: 1;
+}
+
+.utilisateurs .utilisateur.groupe .membre .bannir i {
+	font-size: 24px;
+}
+
 .utilisateurs .utilisateur span,
 .utilisateurs .utilisateur button {
 	display: block;
@@ -1730,6 +2044,26 @@ h3.bannis {
 	font-size: 20px;
 	margin-top: 20px;
 	margin-bottom: 20px;
+}
+
+#modale-utilisateur .nom + .nom-groupe {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	gap: 8px;
+	font-size: 17px;
+	margin-top: -10px;
+	margin-bottom: 20px;
+	color: #555;
+}
+
+#modale-utilisateur .nom-groupe .icone-groupe {
+	width: 30px;
+	height: 30px;
+}
+
+#modale-utilisateur .nom-groupe .icone-groupe i {
+	font-size: 20px;
 }
 
 #modale-utilisateur .texte,

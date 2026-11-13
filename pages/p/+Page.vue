@@ -28,9 +28,10 @@
 				<div id="conteneur" tabindex="-1" class="ascenseur avec-footer" v-if="statut === 'ouvert'">
 					<div id="conteneur-buzzer">
 						<div id="base">
-							<button type="button" id="buzzer" :class="{'desactive': reponse === false || premiereReponse !== '' || reponses[indexQuestion].includes(identifiant)}" :disabled="disabled" :title="$t('appuyerBuzzer')" :aria-label="$t('appuyerBuzzer')" @click="envoyerReponse"></button>
+							<button type="button" id="buzzer" :class="{'desactive': reponse === false || premiereReponse !== '' || identifiantJoueur === '' || reponses[indexQuestion].includes(identifiantJoueur)}" :disabled="disabled" :title="$t('appuyerBuzzer')" :aria-label="$t('appuyerBuzzer')" :aria-describedby="modeGroupes && !monGroupe ? 'information-groupe' : null" @click="envoyerReponse"></button>
 						</div>
 					</div>
+					<p id="information-groupe" class="information-groupe" v-if="modeGroupes && !monGroupe">{{ $t('aucunGroupeParticipant') }}</p>
 				</div>
 			</Transition>
 
@@ -55,6 +56,7 @@
 			<Transition name="fondu">
 				<footer v-if="statut === 'ouvert'">
 					<div class="section">
+						<span class="groupe" v-if="monGroupe">{{ monGroupe.nom }}</span>
 						<span class="score">{{ $t('score') }} {{ score }}</span>
 					</div>
 				</footer>
@@ -201,6 +203,9 @@ export default {
 			score: 0,
 			reponse: false,
 			premiereReponse: '',
+			repondant: '',
+			modeGroupes: false,
+			groupes: [],
 			indexQuestion: -1,
 			reponses: [],
 			resultats: [],
@@ -237,6 +242,17 @@ export default {
 		},
 		disabledModale () {
 			return this.message === '' ? false : true
+		},
+		monGroupe () {
+			if (!this.modeGroupes) return null
+			return this.groupes.find((groupe) => groupe.membres.includes(this.identifiant)) || null
+		},
+		identifiantJoueur () {
+			if (!this.modeGroupes) return this.identifiant
+			return this.monGroupe ? this.monGroupe.identifiant : ''
+		},
+		participantRepondant () {
+			return this.premiereReponse !== '' && this.premiereReponse === this.identifiantJoueur && (!this.modeGroupes || this.repondant === this.identifiant)
 		}
 	},
 	created () {
@@ -263,6 +279,7 @@ export default {
 
 		this.indexQuestion = parseInt(this.donnees.indexQuestion)
 		this.premiereReponse = this.donnees.premiereReponse
+		this.definirGroupes(this.donnees)
 		if (this.donnees.hasOwnProperty('options')) {
 			this.options = this.donnees.options
 			if (!this.options.hasOwnProperty('scoreNegatif')) {
@@ -306,7 +323,7 @@ export default {
 			})
 		}
 
-		if (this.reponse && this.premiereReponse === this.identifiant) {
+		if (this.reponse && this.participantRepondant) {
 			this.modale = 'reponse'
 			if (this.options.reponses === 'ecrites' && this.textes[this.indexQuestion] && this.textes[this.indexQuestion].length > 0) {
 				for (let i = 0; i < this.textes[this.indexQuestion].length; i++) {
@@ -489,7 +506,7 @@ export default {
 			}
 		},
 		envoyerReponse () {
-			if (this.reponse === true && this.premiereReponse === '' && this.reponses[this.indexQuestion].includes(this.identifiant) === false) {
+			if (this.reponse === true && this.premiereReponse === '' && this.identifiantJoueur !== '' && this.reponses[this.indexQuestion].includes(this.identifiantJoueur) === false) {
 				this.chargement = true
 				const chemin = this.cheminSon('sonBuzzer', this.options.sonBuzzer)
 				if (this.audioActive && chemin !== '') {
@@ -505,23 +522,28 @@ export default {
 			}
 		},
 		envoyerTexte () {
-			if (this.reponse === true && this.premiereReponse === this.identifiant && this.reponses[this.indexQuestion].includes(this.identifiant) === true) {
+			if (this.reponse === true && this.participantRepondant && this.reponses[this.indexQuestion].includes(this.identifiantJoueur) === true) {
 				this.chargement = true
 				this.$socket.emit('texte', { salle: this.salle, identifiant: this.identifiant, texte: this.texte })
 			}
+		},
+		definirGroupes (donnees) {
+			this.modeGroupes = donnees.modeGroupes === true
+			this.groupes = Array.isArray(donnees.groupes) ? donnees.groupes.filter((groupe) => groupe && Array.isArray(groupe.membres)) : []
+			this.repondant = typeof donnees.repondant === 'string' ? donnees.repondant : ''
 		},
 		definirScore () {
 			let score = 0
 			this.resultats.forEach((question) => {
 				question.forEach((resultat) => {
-					if (resultat.identifiant === this.identifiant) {
+					if (resultat.identifiant === this.identifiantJoueur) {
 						score = score + resultat.points
 					}
 				})
 			})
-			if (this.donnees.bonus.map((e) => e.identifiant).includes(this.identifiant) === true) {
+			if (this.donnees.bonus.map((e) => e.identifiant).includes(this.identifiantJoueur) === true) {
 				this.donnees.bonus.forEach((bonus) => {
-					if (bonus.identifiant === this.identifiant) {
+					if (bonus.identifiant === this.identifiantJoueur) {
 						score = score + bonus.points
 					}
 				})
@@ -549,6 +571,7 @@ export default {
 					this.reponse = true
 				}
 				this.premiereReponse = this.donnees.premiereReponse
+				this.definirGroupes(this.donnees)
 				if (this.donnees.hasOwnProperty('options')) {
 					this.options = this.donnees.options
 					if (!this.options.hasOwnProperty('scoreNegatif')) {
@@ -567,7 +590,7 @@ export default {
 				if (this.donnees.hasOwnProperty('textes')) {
 					this.textes = this.donnees.textes
 				}
-				if (this.reponse && this.premiereReponse === this.identifiant) {
+				if (this.reponse && this.participantRepondant) {
 					this.modale = 'reponse'
 					if (this.options.reponses === 'ecrites' && this.textes[this.indexQuestion] && this.textes[this.indexQuestion].length > 0) {
 						for (let i = 0; i < this.textes[this.indexQuestion].length; i++) {
@@ -725,6 +748,7 @@ export default {
 				this.indexQuestion = indexQuestion
 				this.reponse = false
 				this.premiereReponse = ''
+				this.repondant = ''
 				this.texte = ''
 				this.texteEnvoye = false
 				this.reponses.push([])
@@ -753,11 +777,18 @@ export default {
 				}
 			})
 
-			this.$socket.on('premierereponse', (identifiant) => {
+			this.$socket.on('premierereponse', (identifiant, repondant) => {
 				this.premiereReponse = identifiant
+				this.repondant = typeof repondant === 'string' ? repondant : ''
 				this.reponses[this.indexQuestion].push(identifiant)
-				this.annoncer(identifiant === this.identifiant ? this.$t('aVousDeRepondre') : this.$t('autreParticipantRepond'))
-				if (identifiant === this.identifiant) {
+				if (this.participantRepondant) {
+					this.annoncer(this.$t('aVousDeRepondre'))
+				} else if (this.modeGroupes && identifiant === this.identifiantJoueur) {
+					this.annoncer(this.$t('membreGroupeRepond'))
+				} else {
+					this.annoncer(this.$t('autreParticipantRepond'))
+				}
+				if (this.participantRepondant) {
 					this.modale = 'reponse'
 					this.icone = 'pending'
 					this.lireSon('/fx/reponse.mp3')
@@ -774,11 +805,13 @@ export default {
 			})
 
 			this.$socket.on('reponseannulee', (identifiant) => {
+				const reponseParticipantAnnulee = identifiant === this.identifiantJoueur && this.participantRepondant
 				this.premiereReponse = ''
-				if (identifiant === this.identifiant) {
+				this.repondant = ''
+				if (reponseParticipantAnnulee) {
 					this.annoncer(this.$t('mauvaiseReponse'))
-					this.icone = 'clear'
 					this.lireSon(this.cheminSon('sonMauvaiseReponse', this.options.sonMauvaiseReponse))
+					this.icone = 'clear'
 					setTimeout(() => {
 						this.modale = ''
 						this.icone = 'pending'
@@ -787,22 +820,25 @@ export default {
 			})
 
 			this.$socket.on('reponsecomptabilisee', (donnees) => {
+				const modaleReponse = this.modale === 'reponse' && this.participantRepondant
 				if (donnees.type === 'mauvaise-reponse') {
 					this.premiereReponse = ''
+					this.repondant = ''
 				}
-				if (donnees.identifiant === this.identifiant) {
+				if (donnees.identifiant === this.identifiantJoueur) {
 					this.annoncer(donnees.type === 'mauvaise-reponse' ? this.$t('mauvaiseReponse') : this.$t('bonneReponse'))
-					this.icone = 'thumb_up_alt'
 					if (donnees.type === 'mauvaise-reponse') {
-						this.icone = 'clear'
 						this.lireSon(this.cheminSon('sonMauvaiseReponse', this.options.sonMauvaiseReponse))
 					} else {
 						this.lireSon(this.cheminSon('sonBonneReponse', this.options.sonBonneReponse))
 					}
-					setTimeout(() => {
-						this.modale = ''
-						this.icone = 'pending'
-					}, 2000)
+					if (modaleReponse) {
+						this.icone = donnees.type === 'mauvaise-reponse' ? 'clear' : 'thumb_up_alt'
+						setTimeout(() => {
+							this.modale = ''
+							this.icone = 'pending'
+						}, 2000)
+					}
 				}
 				if (this.resultats[donnees.indexQuestion].map((e) => e.identifiant).includes(donnees.identifiant) === true) {
 					this.resultats[donnees.indexQuestion].forEach((resultat, indexResultat) => {
@@ -826,6 +862,11 @@ export default {
 				} else {
 					this.donnees.bonus.push({ identifiant: donnees.identifiant, points: parseInt(donnees.bonus) })
 				}
+				this.definirScore()
+			})
+
+			this.$socket.on('groupes', (donnees) => {
+				this.definirGroupes({ modeGroupes: donnees.modeGroupes, groupes: donnees.groupes, repondant: this.repondant })
 				this.definirScore()
 			})
 
@@ -885,6 +926,19 @@ export default {
 #parametres button img {
 	border-radius: 50%;
 	width: 24px;
+}
+
+.information-groupe {
+	max-width: 400px;
+	margin: 30px auto 20px;
+	padding: 0 20px;
+	font-size: 16px;
+	text-align: center;
+}
+
+footer .groupe {
+	font-weight: 700;
+	margin-right: 15px;
 }
 
 #conteneur.salle-fermee {
