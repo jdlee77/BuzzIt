@@ -108,7 +108,13 @@ export default {
 			this.$emit('modifier', { modeGroupes: modeGroupes, groupes: groupes })
 		},
 		modifierMode (modeGroupes) {
-			this.emettre(modeGroupes, this.copierGroupes())
+			const groupes = this.copierGroupes()
+			if (modeGroupes && groupes.length === 0) {
+				for (let i = 0; i < this.nombreGroupes; i++) {
+					groupes.push({ identifiant: this.creerIdentifiant(groupes), nom: this.$t('groupe') + ' ' + (i + 1), membres: [] })
+				}
+			}
+			this.emettre(modeGroupes, groupes)
 		},
 		definirInfosParticipant (identifiant) {
 			const participant = this.participants.find((item) => item.identifiant === identifiant) || this.utilisateurs.find((item) => item.identifiant === identifiant)

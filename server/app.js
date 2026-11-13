@@ -61,6 +61,15 @@ async function demarrerServeur () {
 	const longueurMaxIdentifiant = 50
 	const nombreMaxGroupes = 50
 	const nombreMaxMembres = 500
+	const nombreMaxUtilisateurs = 1000
+	const valeurMaxPoints = 1000000
+	const dureeVerrouSalle = 2000
+	const prefixeSalonAnimateur = 'animateur-'
+	const sons = {
+		sonBuzzer: ['classique', 'sonnette', 'bip', 'jeu', 'klaxon', 'arcade', 'gong', 'sifflet', 'laser', 'piece', 'alarme', 'xylophone', 'aucun'],
+		sonBonneReponse: ['defaut', 'carillon', 'fanfare', 'ding', 'victoire', 'aucun'],
+		sonMauvaiseReponse: ['defaut', 'trombone', 'buzz', 'bip', 'erreur', 'aucun']
+	}
 	let langueParDefaut = 'fr'
 	if (process.env.VITE_DEFAULT_LANGUAGE && langues.includes(process.env.VITE_DEFAULT_LANGUAGE)) {
 		langueParDefaut = process.env.VITE_DEFAULT_LANGUAGE
@@ -290,7 +299,8 @@ async function demarrerServeur () {
 			avatar: req.session.avatar,
 			langue: langue,
 			role: req.session.role,
-			salles: req.session.salles
+			salles: req.session.salles,
+			cookie: req.headers.cookie || ''
 		}
 		const pageContext = await renderPage(pageContextInit)
 		if (pageContext.errorWhileRendering) {
@@ -310,7 +320,9 @@ async function demarrerServeur () {
 
 	app.get('/p/:salle', async (req, res, next) => {
 		const salle = req.params.salle
-		if (!req.session.identifiant || !req.session.hasOwnProperty('salle') || req.session.salle !== salle) {
+		if (verifierAdmin(req, salle)) return res.redirect('/c/' + salle)
+		const sessionAnimateur = req.session.role === 'animateur' && Array.isArray(req.session.salles) && req.session.salles.length > 0
+		if (!sessionAnimateur && (!req.session.identifiant || !req.session.hasOwnProperty('salle') || req.session.salle !== salle)) {
 			const identifiant = 'u' + Math.random().toString(16).slice(3)
 			req.session.identifiant = identifiant
 			req.session.nom = ''
@@ -333,7 +345,9 @@ async function demarrerServeur () {
 			nom: req.session.nom,
 			avatar: req.session.avatar,
 			langue: req.session.langue,
-			role: req.session.role
+			role: req.session.role,
+			sessionAnimateur: sessionAnimateur,
+			cookie: req.headers.cookie || ''
 		}
 		const pageContext = await renderPage(pageContextInit)
 		if (pageContext.errorWhileRendering) {
@@ -440,6 +454,9 @@ async function demarrerServeur () {
 			const titre = donneesSalle.titre
 			const statut = donneesSalle.statut
 			const donnees = analyserJSON(donneesSalle.donnees, {})
+			if (!verifierAdmin(req, salle)) {
+				filtrerDonneesParticipant(donnees, req.session?.identifiant || '')
+			}
 			res.status(200).json({ titre: titre, statut: statut, donnees: donnees })
 		} catch (err) {
 			console.error(err.stack)
@@ -624,6 +641,9 @@ async function demarrerServeur () {
 				socket.data.avatar = avatar
 				socket.data.salle = salle
 				socket.join(salle)
+				if (verifierAdmin(req, salle)) {
+					socket.join(definirSalonAnimateur(salle))
+				}
 				const clients = await io.to(salle).fetchSockets()
 				const utilisateurs = []
 				for (let i = 0; i < clients.length; i++) {
@@ -645,6 +665,7 @@ async function demarrerServeur () {
 			const salle = socket.data.salle
 			if (!salle) return
 			socket.leave(salle)
+			socket.leave(definirSalonAnimateur(salle))
 			socket.to(salle).emit('deconnexion', req.session.identifiant)
 			socket.data.salle = null
 		})
@@ -652,27 +673,36 @@ async function demarrerServeur () {
 		socket.on('disconnecting', () => {
 			if (req.session.identifiant !== '') {
 				socket.rooms.forEach((room) => {
+					if (room.startsWith(prefixeSalonAnimateur)) return
 					io.to(room).emit('deconnexion', req.session.identifiant)
 				})
 			}
 		})
 	
 		socket.on('salleouverte', async (donnees) => {
-			if (!verifierAdmin(req, donnees.salle)) return socket.emit('erreur')
-			if (!donnees.hasOwnProperty('options')) return socket.to(donnees.salle).emit('salleouverte', donnees)
+			const salle = donnees?.salle
+			if (!verifierAdmin(req, salle)) return socket.emit('erreur')
+			if (!verifierChaine(donnees.titre, longueurMaxTitre)) return socket.emit('erreur')
+			if (!donnees.hasOwnProperty('options')) return socket.to(salle).emit('salleouverte', { salle: salle, titre: donnees.titre })
+			const options = normaliserOptions(donnees.options)
+			if (!options) return socket.emit('erreur')
+			const verrou = await acquerirVerrouSalle(salle)
+			if (!verrou) return socket.emit('erreur')
 			try {
-				const salleExiste = await db.EXISTS('salles:' + donnees.salle)
+				const salleExiste = await db.EXISTS('salles:' + salle)
 				if (salleExiste !== 1) return socket.emit('erreur')
-				let donneesSalle = await db.HGETALL('salles:' + donnees.salle)
+				let donneesSalle = await db.HGETALL('salles:' + salle)
 				donneesSalle = donneesSalle ? { ...donneesSalle } : {}
 				if (!donneesSalle.hasOwnProperty('donnees')) return socket.emit('erreur')
 				const donneesServeur = analyserJSON(donneesSalle.donnees, {})
-				donneesServeur.options = donnees.options
-				await db.HSET('salles:' + donnees.salle, 'donnees', JSON.stringify(donneesServeur))
-				socket.to(donnees.salle).emit('salleouverte', donnees)
+				donneesServeur.options = options
+				await db.HSET('salles:' + salle, 'donnees', JSON.stringify(donneesServeur))
+				socket.to(salle).emit('salleouverte', { salle: salle, titre: donnees.titre, options: options })
 			} catch (err) {
 				console.error(err.stack)
 				socket.emit('erreur')
+			} finally {
+				await libererVerrouSalle(salle, verrou)
 			}
 		})
 	
@@ -682,10 +712,13 @@ async function demarrerServeur () {
 		})
 	
 		socket.on('utilisateurs', async (donnees) => {
-			const salle = donnees.salle
+			const salle = donnees?.salle
 			if (!verifierAdmin(req, salle)) return socket.emit('erreur')
+			const utilisateurs = normaliserUtilisateurs(donnees.utilisateurs)
+			if (!utilisateurs) return socket.emit('erreur')
+			const verrou = await acquerirVerrouSalle(salle)
+			if (!verrou) return socket.emit('erreur')
 			try {
-				const utilisateurs = donnees.utilisateurs
 				const salleExiste = await db.EXISTS('salles:' + salle)
 				if (salleExiste === 0) return socket.emit('erreursalle')
 				let donneesSalle = await db.HGETALL('salles:' + salle)
@@ -697,16 +730,21 @@ async function demarrerServeur () {
 			} catch (err) {
 				console.error(err.stack)
 				socket.emit('erreur')
+			} finally {
+				await libererVerrouSalle(salle, verrou)
 			}
 		})
 
 		socket.on('utilisateursbannis', async (donnees) => {
-			const salle = donnees.salle
+			const salle = donnees?.salle
 			if (!verifierAdmin(req, salle)) return socket.emit('erreur')
+			const utilisateursBannis = donnees.utilisateursBannis
+			const identifiant = donnees.identifiant
+			const type = donnees.type
+			if (!verifierIdentifiants(utilisateursBannis) || !verifierIdentifiant(identifiant) || !['banni', 'autorise'].includes(type)) return socket.emit('erreur')
+			const verrou = await acquerirVerrouSalle(salle)
+			if (!verrou) return socket.emit('erreur')
 			try {
-				const utilisateursBannis = donnees.utilisateursBannis
-				const identifiant = donnees.identifiant
-				const type = donnees.type
 				const salleExiste = await db.EXISTS('salles:' + salle)
 				if (salleExiste === 0) return socket.emit('erreursalle')
 				let donneesSalle = await db.HGETALL('salles:' + salle)
@@ -715,7 +753,7 @@ async function demarrerServeur () {
 				const donneesReponse = analyserJSON(donneesSalle.donnees, {})
 				donneesReponse.utilisateursBannis = utilisateursBannis
 				let groupesModifies = false
-				if (typeof identifiant === 'string' && Array.isArray(donneesReponse.groupes)) {
+				if (Array.isArray(donneesReponse.groupes)) {
 					let groupesBannis = (Array.isArray(donneesReponse.groupesBannis) ? donneesReponse.groupesBannis : []).filter((entree) => entree && typeof entree.identifiant === 'string')
 					if (type === 'banni') {
 						donneesReponse.groupes.forEach((groupe) => {
@@ -750,17 +788,25 @@ async function demarrerServeur () {
 			} catch (err) {
 				console.error(err.stack)
 				socket.emit('erreur')
+			} finally {
+				await libererVerrouSalle(salle, verrou)
 			}
 		})
 	
 		socket.on('groupes', async (donnees) => {
 			const salle = donnees?.salle
 			if (!verifierAdmin(req, salle)) return socket.emit('erreur')
+			const modeGroupes = donnees.modeGroupes
+			const groupes = donnees.groupes
+			const verrou = await acquerirVerrouSalle(salle)
+			if (!verrou) return socket.emit('erreur')
 			try {
-				const donneesReponse = await recupererDonneesSalle(socket, salle)
-				if (!donneesReponse) return
-				const modeGroupes = donnees.modeGroupes
-				const groupes = donnees.groupes
+				const salleExiste = await db.EXISTS('salles:' + salle)
+				if (salleExiste === 0) return socket.emit('erreursalle')
+				let donneesSalle = await db.HGETALL('salles:' + salle)
+				donneesSalle = donneesSalle ? { ...donneesSalle } : {}
+				if (!donneesSalle.hasOwnProperty('donnees')) return socket.emit('erreur')
+				const donneesReponse = analyserJSON(donneesSalle.donnees, {})
 				if (typeof modeGroupes !== 'boolean' || !verifierGroupes(groupes)) {
 					envoyerGroupes(socket, donneesReponse)
 					return socket.emit('erreur')
@@ -770,14 +816,17 @@ async function demarrerServeur () {
 					return socket.emit('groupesverrouilles')
 				}
 				donneesReponse.modeGroupes = modeGroupes
-				donneesReponse.groupes = groupes.map((groupe) => ({ identifiant: groupe.identifiant, nom: groupe.nom, membres: groupe.membres }))
+				donneesReponse.groupes = groupes.map((groupe) => ({ identifiant: groupe.identifiant, nom: groupe.nom.trim(), membres: groupe.membres }))
 				await db.HSET('salles:' + salle, 'donnees', JSON.stringify(donneesReponse))
 				envoyerGroupes(io.to(salle), donneesReponse)
+				await libererVerrouSalle(salle, verrou)
 				req.session.cookie.expires = new Date(Date.now() + dureeSession)
 				await sauvegarderSession(req)
 			} catch (err) {
 				console.error(err.stack)
 				socket.emit('erreur')
+			} finally {
+				await libererVerrouSalle(salle, verrou)
 			}
 		})
 
@@ -786,10 +835,16 @@ async function demarrerServeur () {
 			if (!verifierAdmin(req, salle)) return socket.emit('erreur')
 			const identifiant = donnees.identifiant
 			const identifiantGroupe = donnees.groupe
-			if (!verifierChaine(identifiant, longueurMaxIdentifiant) || identifiant === '' || typeof identifiantGroupe !== 'string') return socket.emit('erreur')
+			if (!verifierIdentifiant(identifiant) || typeof identifiantGroupe !== 'string') return socket.emit('erreur')
+			const verrou = await acquerirVerrouSalle(salle)
+			if (!verrou) return socket.emit('erreur')
 			try {
-				const donneesReponse = await recupererDonneesSalle(socket, salle)
-				if (!donneesReponse) return
+				const salleExiste = await db.EXISTS('salles:' + salle)
+				if (salleExiste === 0) return socket.emit('erreursalle')
+				let donneesSalle = await db.HGETALL('salles:' + salle)
+				donneesSalle = donneesSalle ? { ...donneesSalle } : {}
+				if (!donneesSalle.hasOwnProperty('donnees')) return socket.emit('erreur')
+				const donneesReponse = analyserJSON(donneesSalle.donnees, {})
 				const groupes = Array.isArray(donneesReponse.groupes) ? donneesReponse.groupes : []
 				const groupe = groupes.find((item) => item.identifiant === identifiantGroupe)
 				const participantConnu = Array.isArray(donneesReponse.utilisateurs) && donneesReponse.utilisateurs.some((utilisateur) => utilisateur.identifiant === identifiant)
@@ -802,22 +857,61 @@ async function demarrerServeur () {
 				groupe.membres.push(identifiant)
 				await db.HSET('salles:' + salle, 'donnees', JSON.stringify(donneesReponse))
 				envoyerGroupes(io.to(salle), donneesReponse)
+				await libererVerrouSalle(salle, verrou)
 				req.session.cookie.expires = new Date(Date.now() + dureeSession)
 				await sauvegarderSession(req)
 			} catch (err) {
 				console.error(err.stack)
 				socket.emit('erreur')
+			} finally {
+				await libererVerrouSalle(salle, verrou)
+			}
+		})
+
+		socket.on('renommergroupe', async (donnees) => {
+			const salle = donnees?.salle
+			if (!verifierAdmin(req, salle)) return socket.emit('erreur')
+			const identifiantGroupe = donnees.groupe
+			const nom = typeof donnees.nom === 'string' ? donnees.nom.trim() : ''
+			if (typeof identifiantGroupe !== 'string' || nom === '' || nom.length > longueurMaxNomGroupe) return socket.emit('erreur')
+			const verrou = await acquerirVerrouSalle(salle)
+			if (!verrou) return socket.emit('erreur')
+			try {
+				const salleExiste = await db.EXISTS('salles:' + salle)
+				if (salleExiste === 0) return socket.emit('erreursalle')
+				let donneesSalle = await db.HGETALL('salles:' + salle)
+				donneesSalle = donneesSalle ? { ...donneesSalle } : {}
+				if (!donneesSalle.hasOwnProperty('donnees')) return socket.emit('erreur')
+				const donneesReponse = analyserJSON(donneesSalle.donnees, {})
+				const groupe = Array.isArray(donneesReponse.groupes) ? donneesReponse.groupes.find((item) => item.identifiant === identifiantGroupe) : null
+				if (!groupe) {
+					envoyerGroupes(socket, donneesReponse)
+					return socket.emit('erreur')
+				}
+				groupe.nom = nom
+				await db.HSET('salles:' + salle, 'donnees', JSON.stringify(donneesReponse))
+				envoyerGroupes(io.to(salle), donneesReponse)
+				await libererVerrouSalle(salle, verrou)
+				req.session.cookie.expires = new Date(Date.now() + dureeSession)
+				await sauvegarderSession(req)
+			} catch (err) {
+				console.error(err.stack)
+				socket.emit('erreur')
+			} finally {
+				await libererVerrouSalle(salle, verrou)
 			}
 		})
 
 		socket.on('informations', async (donnees) => {
+			const salle = donnees?.salle
+			const identifiant = req.session.identifiant
+			const nom = donnees?.nom
+			const avatar = donnees?.avatar
+			if (!identifiant || !salle || salle !== socket.data.salle) return socket.emit('erreur')
+			if (!verifierInformations(nom, avatar)) return socket.emit('erreur')
+			const verrou = await acquerirVerrouSalle(salle)
+			if (!verrou) return socket.emit('erreur')
 			try {
-				const salle = donnees.salle
-				const identifiant = req.session.identifiant
-				const nom = donnees.nom
-				const avatar = donnees.avatar
-				if (!identifiant || !salle || salle !== socket.data.salle) return socket.emit('erreur')
-				if (!verifierInformations(nom, avatar)) return socket.emit('erreur')
 				const salleExiste = await db.EXISTS('salles:' + salle)
 				if (salleExiste === 0) return socket.emit('erreursalle')
 				let donneesSalle = await db.HGETALL('salles:' + salle)
@@ -838,224 +932,294 @@ async function demarrerServeur () {
 				socket.data.avatar = avatar
 				req.session.nom = nom
 				req.session.avatar = avatar
+				await libererVerrouSalle(salle, verrou)
 				req.session.cookie.expires = new Date(Date.now() + dureeSession)
 				await sauvegarderSession(req)
 			} catch (err) {
 				console.error(err.stack)
 				socket.emit('erreur')
+			} finally {
+				await libererVerrouSalle(salle, verrou)
 			}
 		})
 	
-		socket.on('question', async ({ salle, indexQuestion }) => {
+		socket.on('question', async (donnees) => {
+			const salle = donnees?.salle
+			const indexQuestion = donnees?.indexQuestion
 			if (!verifierAdmin(req, salle)) return socket.emit('erreur')
+			if (!Number.isInteger(indexQuestion) || indexQuestion < 0) return socket.emit('erreur')
+			const verrou = await acquerirVerrouSalle(salle)
+			if (!verrou) return socket.emit('erreur')
 			try {
 				const salleExiste = await db.EXISTS('salles:' + salle)
 				if (salleExiste === 0) return socket.emit('erreursalle')
 				let donneesSalle = await db.HGETALL('salles:' + salle)
 				donneesSalle = donneesSalle ? { ...donneesSalle } : {}
 				if (!donneesSalle.hasOwnProperty('donnees')) return socket.emit('erreur')
-				const donnees = analyserJSON(donneesSalle.donnees, {})
-				if (donnees.modeGroupes === true && !verifierGroupesAvecMembres(donnees.groupes)) return socket.emit('groupesvides')
-				donnees.indexQuestion = indexQuestion
-				donnees.statutQuestion = 'question'
-				donnees.premiereReponse = ''
-				donnees.repondant = ''
-				donnees.reponses.push([])
-				donnees.resultats.push([])
-				if (donnees.hasOwnProperty('options') && donnees.options.reponses === 'ecrites') {
-					donnees.textes.push([])
+				const donneesReponse = analyserJSON(donneesSalle.donnees, {})
+				if (!Array.isArray(donneesReponse.reponses) || !Array.isArray(donneesReponse.resultats) || indexQuestion !== parseInt(donneesReponse.indexQuestion) + 1) return socket.emit('erreur')
+				if (donneesReponse.modeGroupes === true && donneesReponse.indexQuestion === -1 && !verifierMembresGroupes(donneesReponse.groupes)) return socket.emit('groupessansmembres')
+				if (donneesReponse.modeGroupes === true && !verifierGroupesAvecMembres(donneesReponse.groupes)) return socket.emit('groupesvides')
+				if (!Array.isArray(donneesReponse.textes)) donneesReponse.textes = []
+				donneesReponse.indexQuestion = indexQuestion
+				donneesReponse.statutQuestion = 'question'
+				donneesReponse.premiereReponse = ''
+				donneesReponse.repondant = ''
+				donneesReponse.reponses.push([])
+				donneesReponse.resultats.push([])
+				if (donneesReponse.hasOwnProperty('options') && donneesReponse.options.reponses === 'ecrites') {
+					donneesReponse.textes.push([])
 				}
-				if (donnees.reponses.length < (indexQuestion + 1)) {
-					for (let i = 0; i < ((indexQuestion + 1) - donnees.reponses.length); i++) {
-						donnees.reponses.push([])
+				while (donneesReponse.reponses.length < (indexQuestion + 1)) {
+					donneesReponse.reponses.push([])
+				}
+				while (donneesReponse.resultats.length < (indexQuestion + 1)) {
+					donneesReponse.resultats.push([])
+				}
+				if (donneesReponse.hasOwnProperty('options') && donneesReponse.options.reponses === 'ecrites') {
+					while (donneesReponse.textes.length < (indexQuestion + 1)) {
+						donneesReponse.textes.push([])
 					}
 				}
-				if (donnees.resultats.length < (indexQuestion + 1)) {
-					for (let i = 0; i < ((indexQuestion + 1) - donnees.resultats.length); i++) {
-						donnees.resultats.push([])
-					}
-				}
-				if (donnees.hasOwnProperty('options') && donnees.options.reponses === 'ecrites' && donnees.textes.length < (indexQuestion + 1)) {
-					for (let i = 0; i < ((indexQuestion + 1) - donnees.textes.length); i++) {
-						donnees.textes.push([])
-					}
-				}
-				await db.HSET('salles:' + salle, 'donnees', JSON.stringify(donnees))
+				await db.HSET('salles:' + salle, 'donnees', JSON.stringify(donneesReponse))
 				io.to(salle).emit('question', indexQuestion)
+				await libererVerrouSalle(salle, verrou)
 				req.session.cookie.expires = new Date(Date.now() + dureeSession)
 				await sauvegarderSession(req)
 			} catch (err) {
 				console.error(err.stack)
 				socket.emit('erreur')
+			} finally {
+				await libererVerrouSalle(salle, verrou)
 			}
 		})
 	
 		socket.on('reponses', async (salle) => {
 			if (!verifierAdmin(req, salle)) return socket.emit('erreur')
+			const verrou = await acquerirVerrouSalle(salle)
+			if (!verrou) return socket.emit('erreur')
 			try {
 				const salleExiste = await db.EXISTS('salles:' + salle)
 				if (salleExiste === 0) return socket.emit('erreursalle')
 				let donneesSalle = await db.HGETALL('salles:' + salle)
 				donneesSalle = donneesSalle ? { ...donneesSalle } : {}
 				if (!donneesSalle.hasOwnProperty('donnees')) return socket.emit('erreur')
-				const donnees = analyserJSON(donneesSalle.donnees, {})
-				donnees.statutQuestion = 'reponses'
-				await db.HSET('salles:' + salle, 'donnees', JSON.stringify(donnees))
+				const donneesReponse = analyserJSON(donneesSalle.donnees, {})
+				donneesReponse.statutQuestion = 'reponses'
+				await db.HSET('salles:' + salle, 'donnees', JSON.stringify(donneesReponse))
 				io.to(salle).emit('reponses')
+				await libererVerrouSalle(salle, verrou)
 				req.session.cookie.expires = new Date(Date.now() + dureeSession)
 				await sauvegarderSession(req)
 			} catch (err) {
 				console.error(err.stack)
 				socket.emit('erreur')
+			} finally {
+				await libererVerrouSalle(salle, verrou)
 			}
 		})
 	
 		socket.on('reponse', (donnees) => {
-			if (donnees.identifiant !== req.session?.identifiant) return
+			if (!donnees || donnees.identifiant !== req.session?.identifiant) return
 			if (!donnees.salle || donnees.salle !== socket.data.salle) return
-			io.to(donnees.salle).emit('reponse', donnees)
+			io.to(definirSalonAnimateur(donnees.salle)).emit('reponse', { salle: donnees.salle, identifiant: donnees.identifiant, date: donnees.date })
+			socket.emit('reponse')
 		})
 
 		socket.on('texte', (donnees) => {
-			if (donnees.identifiant !== req.session?.identifiant) return
+			if (!donnees || donnees.identifiant !== req.session?.identifiant) return
 			if (!verifierChaine(donnees.texte, longueurMaxTexte)) return
 			if (!donnees.salle || donnees.salle !== socket.data.salle) return
-			io.to(donnees.salle).emit('texte', donnees)
+			io.to(definirSalonAnimateur(donnees.salle)).emit('texte', { salle: donnees.salle, identifiant: donnees.identifiant, texte: donnees.texte })
+			socket.emit('texte', { identifiant: donnees.identifiant })
 		})
 	
-		socket.on('premierereponse', async ({ salle, identifiant, repondant, indexQuestion }) => {
+		socket.on('premierereponse', async (donnees) => {
+			const salle = donnees?.salle
+			const identifiant = donnees?.identifiant
+			const repondant = donnees?.repondant === undefined ? '' : donnees?.repondant
+			const indexQuestion = donnees?.indexQuestion
 			if (!verifierAdmin(req, salle)) return socket.emit('erreur')
-			if (repondant === undefined) repondant = ''
-			if (!verifierChaine(repondant, longueurMaxIdentifiant)) return socket.emit('erreur')
+			if (!verifierIdentifiant(identifiant) || !verifierChaine(repondant, longueurMaxIdentifiant) || !Number.isInteger(indexQuestion)) return socket.emit('erreur')
+			const verrou = await acquerirVerrouSalle(salle)
+			if (!verrou) return socket.emit('erreur')
 			try {
 				const salleExiste = await db.EXISTS('salles:' + salle)
 				if (salleExiste === 0) return socket.emit('erreursalle')
 				let donneesSalle = await db.HGETALL('salles:' + salle)
 				donneesSalle = donneesSalle ? { ...donneesSalle } : {}
 				if (!donneesSalle.hasOwnProperty('donnees')) return socket.emit('erreur')
-				const donnees = analyserJSON(donneesSalle.donnees, {})
-				if (donnees.modeGroupes === true) {
-					const groupe = Array.isArray(donnees.groupes) ? donnees.groupes.find((item) => item.identifiant === identifiant) : null
-					if (!groupe || !Array.isArray(groupe.membres) || !groupe.membres.includes(repondant)) return socket.emit('erreur')
-				} else if (repondant !== '' && repondant !== identifiant) {
-					return socket.emit('erreur')
+				const donneesReponse = analyserJSON(donneesSalle.donnees, {})
+				const premiereReponse = typeof donneesReponse.premiereReponse === 'string' ? donneesReponse.premiereReponse : ''
+				const repondantActuel = typeof donneesReponse.repondant === 'string' ? donneesReponse.repondant : ''
+				if (premiereReponse === identifiant && repondantActuel === repondant) return
+				const participant = repondant !== '' ? repondant : identifiant
+				const participantBanni = Array.isArray(donneesReponse.utilisateursBannis) && donneesReponse.utilisateursBannis.includes(participant)
+				let reponseValide = premiereReponse === '' && donneesReponse.statutQuestion === 'reponses' && parseInt(donneesReponse.indexQuestion) === indexQuestion && Array.isArray(donneesReponse.reponses) && Array.isArray(donneesReponse.reponses[indexQuestion]) && !donneesReponse.reponses[indexQuestion].includes(identifiant) && !participantBanni
+				if (donneesReponse.modeGroupes === true) {
+					const groupe = Array.isArray(donneesReponse.groupes) ? donneesReponse.groupes.find((item) => item.identifiant === identifiant) : null
+					reponseValide = reponseValide && groupe && Array.isArray(groupe.membres) && groupe.membres.includes(repondant)
+				} else {
+					reponseValide = reponseValide && (repondant === '' || repondant === identifiant)
 				}
-				donnees.premiereReponse = identifiant
-				donnees.repondant = repondant
-				if (donnees.hasOwnProperty('reponses') && donnees.reponses[indexQuestion]) {
-					donnees.reponses[indexQuestion].push(identifiant)
-					await db.HSET('salles:' + salle, 'donnees', JSON.stringify(donnees))
-					io.to(salle).emit('premierereponse', identifiant, repondant)
-					req.session.cookie.expires = new Date(Date.now() + dureeSession)
-					await sauvegarderSession(req)
-				}
+				if (!reponseValide) return socket.emit('reponserefusee', { premiereReponse: premiereReponse, repondant: repondantActuel })
+				donneesReponse.premiereReponse = identifiant
+				donneesReponse.repondant = repondant
+				donneesReponse.reponses[indexQuestion].push(identifiant)
+				await db.HSET('salles:' + salle, 'donnees', JSON.stringify(donneesReponse))
+				io.to(salle).emit('premierereponse', identifiant, repondant)
+				await libererVerrouSalle(salle, verrou)
+				req.session.cookie.expires = new Date(Date.now() + dureeSession)
+				await sauvegarderSession(req)
 			} catch (err) {
 				console.error(err.stack)
 				socket.emit('erreur')
+			} finally {
+				await libererVerrouSalle(salle, verrou)
 			}
 		})
 
-		socket.on('texteenvoye', async ({ salle, identifiant, indexQuestion, texte }) => {
+		socket.on('texteenvoye', async (donnees) => {
+			const salle = donnees?.salle
+			const identifiant = donnees?.identifiant
+			const indexQuestion = donnees?.indexQuestion
+			const texte = donnees?.texte
 			if (!verifierAdmin(req, salle)) return socket.emit('erreur')
-			if (!verifierChaine(texte, longueurMaxTexte)) return socket.emit('erreur')
+			if (!verifierIdentifiant(identifiant) || !Number.isInteger(indexQuestion) || !verifierChaine(texte, longueurMaxTexte)) return socket.emit('erreur')
+			const verrou = await acquerirVerrouSalle(salle)
+			if (!verrou) return socket.emit('erreur')
 			try {
 				const salleExiste = await db.EXISTS('salles:' + salle)
 				if (salleExiste === 0) return socket.emit('erreursalle')
 				let donneesSalle = await db.HGETALL('salles:' + salle)
 				donneesSalle = donneesSalle ? { ...donneesSalle } : {}
 				if (!donneesSalle.hasOwnProperty('donnees')) return socket.emit('erreur')
-				const donnees = analyserJSON(donneesSalle.donnees, {})
-				if (donnees.hasOwnProperty('textes') && donnees.textes[indexQuestion]) {
-					donnees.textes[indexQuestion].push({ identifiant: identifiant, texte: texte })
-					await db.HSET('salles:' + salle, 'donnees', JSON.stringify(donnees))
-					io.to(salle).emit('texteenvoye', texte)
+				const donneesReponse = analyserJSON(donneesSalle.donnees, {})
+				if (donneesReponse.hasOwnProperty('textes') && Array.isArray(donneesReponse.textes[indexQuestion])) {
+					donneesReponse.textes[indexQuestion].push({ identifiant: identifiant, texte: texte })
+					await db.HSET('salles:' + salle, 'donnees', JSON.stringify(donneesReponse))
+					io.to(definirSalonAnimateur(salle)).emit('texteenvoye', { identifiant: identifiant, texte: texte })
+					await libererVerrouSalle(salle, verrou)
 					req.session.cookie.expires = new Date(Date.now() + dureeSession)
 					await sauvegarderSession(req)
 				}
 			} catch (err) {
 				console.error(err.stack)
 				socket.emit('erreur')
+			} finally {
+				await libererVerrouSalle(salle, verrou)
 			}
 		})
 	
-		socket.on('reponseannulee', async ({ salle, identifiant }) => {
+		socket.on('reponseannulee', async (donnees) => {
+			const salle = donnees?.salle
+			const identifiant = donnees?.identifiant
 			if (!verifierAdmin(req, salle)) return socket.emit('erreur')
+			if (!verifierIdentifiant(identifiant)) return socket.emit('erreur')
+			const verrou = await acquerirVerrouSalle(salle)
+			if (!verrou) return socket.emit('erreur')
 			try {
 				const salleExiste = await db.EXISTS('salles:' + salle)
 				if (salleExiste === 0) return socket.emit('erreursalle')
 				let donneesSalle = await db.HGETALL('salles:' + salle)
 				donneesSalle = donneesSalle ? { ...donneesSalle } : {}
 				if (!donneesSalle.hasOwnProperty('donnees')) return socket.emit('erreur')
-				const donnees = analyserJSON(donneesSalle.donnees, {})
-				donnees.premiereReponse = ''
-				donnees.repondant = ''
-				await db.HSET('salles:' + salle, 'donnees', JSON.stringify(donnees))
+				const donneesReponse = analyserJSON(donneesSalle.donnees, {})
+				donneesReponse.premiereReponse = ''
+				donneesReponse.repondant = ''
+				await db.HSET('salles:' + salle, 'donnees', JSON.stringify(donneesReponse))
 				io.to(salle).emit('reponseannulee', identifiant)
+				await libererVerrouSalle(salle, verrou)
 				req.session.cookie.expires = new Date(Date.now() + dureeSession)
 				await sauvegarderSession(req)
 			} catch (err) {
 				console.error(err.stack)
 				socket.emit('erreur')
+			} finally {
+				await libererVerrouSalle(salle, verrou)
 			}
 		})
 	
-		socket.on('reponsecomptabilisee', async ({ salle, identifiant, type, points, indexQuestion }) => {
+		socket.on('reponsecomptabilisee', async (donnees) => {
+			const salle = donnees?.salle
+			const identifiant = donnees?.identifiant
+			const type = donnees?.type
+			const points = parseInt(donnees?.points)
+			const indexQuestion = donnees?.indexQuestion
 			if (!verifierAdmin(req, salle)) return socket.emit('erreur')
+			if (!verifierIdentifiant(identifiant) || !['bonne-reponse', 'mauvaise-reponse'].includes(type) || !verifierPoints(points) || !Number.isInteger(indexQuestion)) return socket.emit('erreur')
+			const verrou = await acquerirVerrouSalle(salle)
+			if (!verrou) return socket.emit('erreur')
 			try {
 				const salleExiste = await db.EXISTS('salles:' + salle)
 				if (salleExiste === 0) return socket.emit('erreursalle')
 				let donneesSalle = await db.HGETALL('salles:' + salle)
 				donneesSalle = donneesSalle ? { ...donneesSalle } : {}
 				if (!donneesSalle.hasOwnProperty('donnees')) return socket.emit('erreur')
-				const donnees = analyserJSON(donneesSalle.donnees, {})
+				const donneesReponse = analyserJSON(donneesSalle.donnees, {})
+				const repondant = typeof donneesReponse.repondant === 'string' && donneesReponse.repondant !== '' ? donneesReponse.repondant : identifiant
 				if (type === 'bonne-reponse') {
-					donnees.statutQuestion = ''
+					donneesReponse.statutQuestion = ''
 				} else {
-					donnees.premiereReponse = ''
-					donnees.repondant = ''
+					donneesReponse.premiereReponse = ''
+					donneesReponse.repondant = ''
 				}
-				if (donnees.hasOwnProperty('resultats') && donnees.resultats[indexQuestion]) {
-					donnees.resultats[indexQuestion].push({ identifiant: identifiant, points: parseInt(points) })
-					await db.HSET('salles:' + salle, 'donnees', JSON.stringify(donnees))
-					io.to(salle).emit('reponsecomptabilisee', { identifiant: identifiant, type: type, points: parseInt(points), indexQuestion: indexQuestion })
+				if (donneesReponse.hasOwnProperty('resultats') && Array.isArray(donneesReponse.resultats[indexQuestion])) {
+					donneesReponse.resultats[indexQuestion].push({ identifiant: identifiant, points: points, repondant: repondant })
+					await db.HSET('salles:' + salle, 'donnees', JSON.stringify(donneesReponse))
+					io.to(salle).emit('reponsecomptabilisee', { identifiant: identifiant, type: type, points: points, repondant: repondant, indexQuestion: indexQuestion })
+					await libererVerrouSalle(salle, verrou)
 					req.session.cookie.expires = new Date(Date.now() + dureeSession)
 					await sauvegarderSession(req)
 				}
 			} catch (err) {
 				console.error(err.stack)
 				socket.emit('erreur')
+			} finally {
+				await libererVerrouSalle(salle, verrou)
 			}
 		})
 	
-		socket.on('score', async ({ salle, identifiant, bonus }) => {
+		socket.on('score', async (donnees) => {
+			const salle = donnees?.salle
+			const identifiant = donnees?.identifiant
+			const bonus = parseInt(donnees?.bonus)
 			if (!verifierAdmin(req, salle)) return socket.emit('erreur')
+			if (!verifierIdentifiant(identifiant) || !verifierPoints(bonus)) return socket.emit('erreur')
+			const verrou = await acquerirVerrouSalle(salle)
+			if (!verrou) return socket.emit('erreur')
 			try {
 				const salleExiste = await db.EXISTS('salles:' + salle)
 				if (salleExiste === 0) return socket.emit('erreursalle')
 				let donneesSalle = await db.HGETALL('salles:' + salle)
 				donneesSalle = donneesSalle ? { ...donneesSalle } : {}
 				if (!donneesSalle.hasOwnProperty('donnees')) return socket.emit('erreur')
-				const donnees = analyserJSON(donneesSalle.donnees, {})
-				if (donnees.bonus.map((e) => e.identifiant).includes(identifiant) === true) {
-					donnees.bonus.forEach((u, index) => {
+				const donneesReponse = analyserJSON(donneesSalle.donnees, {})
+				if (!Array.isArray(donneesReponse.bonus)) donneesReponse.bonus = []
+				if (donneesReponse.bonus.map((e) => e.identifiant).includes(identifiant) === true) {
+					donneesReponse.bonus.forEach((u, index) => {
 						if (u.identifiant === identifiant) {
-							donnees.bonus[index].points = parseInt(bonus)
+							donneesReponse.bonus[index].points = bonus
 						}
 					})
 				} else {
-					donnees.bonus.push({ identifiant: identifiant, points: parseInt(bonus) })
+					donneesReponse.bonus.push({ identifiant: identifiant, points: bonus })
 				}
-				await db.HSET('salles:' + salle, 'donnees', JSON.stringify(donnees))
-				io.to(salle).emit('score', { identifiant: identifiant, bonus: parseInt(bonus) })
+				await db.HSET('salles:' + salle, 'donnees', JSON.stringify(donneesReponse))
+				io.to(salle).emit('score', { identifiant: identifiant, bonus: bonus })
+				await libererVerrouSalle(salle, verrou)
 				req.session.cookie.expires = new Date(Date.now() + dureeSession)
 				await sauvegarderSession(req)
 			} catch (err) {
 				console.error(err.stack)
 				socket.emit('erreur')
+			} finally {
+				await libererVerrouSalle(salle, verrou)
 			}
 		})
 	
 		socket.on('modifierlangue', async (langue) => {
+			if (!langues.includes(langue)) return
 			req.session.langue = langue
 			await sauvegarderSession(req)
 		})
@@ -1094,18 +1258,89 @@ async function demarrerServeur () {
 		return Array.isArray(groupes) && groupes.some((groupe) => groupe && Array.isArray(groupe.membres) && groupe.membres.length > 0)
 	}
 
-	const recupererDonneesSalle = async (socket, salle) => {
-		const salleExiste = await db.EXISTS('salles:' + salle)
-		if (salleExiste === 0) {
-			socket.emit('erreursalle')
-			return null
+	const verifierMembresGroupes = (groupes) => {
+		return Array.isArray(groupes) && groupes.length > 0 && groupes.every((groupe) => groupe && Array.isArray(groupe.membres) && groupe.membres.length > 0)
+	}
+
+	const verifierIdentifiant = (identifiant) => {
+		return verifierChaine(identifiant, longueurMaxIdentifiant) && identifiant !== ''
+	}
+
+	const verifierIdentifiants = (identifiants) => {
+		return Array.isArray(identifiants) && identifiants.length <= nombreMaxUtilisateurs && identifiants.every((identifiant) => verifierIdentifiant(identifiant))
+	}
+
+	const verifierPoints = (points) => {
+		return Number.isInteger(points) && Math.abs(points) <= valeurMaxPoints
+	}
+
+	const normaliserOptions = (options) => {
+		if (!options || typeof options !== 'object' || Array.isArray(options)) return null
+		const points = parseInt(options.points)
+		const pointsRetranches = parseInt(options.pointsRetranches)
+		if (!['orales', 'ecrites'].includes(options.reponses) || !['immediate', 'delai'].includes(options.buzzer)) return null
+		return {
+			reponses: options.reponses,
+			buzzer: options.buzzer,
+			points: verifierPoints(points) ? points : 1000,
+			pointsRetranchesActives: options.pointsRetranchesActives === true,
+			pointsRetranches: verifierPoints(pointsRetranches) ? pointsRetranches : 500,
+			scoreNegatif: options.scoreNegatif === true,
+			sonBuzzer: sons.sonBuzzer.includes(options.sonBuzzer) ? options.sonBuzzer : 'classique',
+			sonBonneReponse: sons.sonBonneReponse.includes(options.sonBonneReponse) ? options.sonBonneReponse : 'defaut',
+			sonMauvaiseReponse: sons.sonMauvaiseReponse.includes(options.sonMauvaiseReponse) ? options.sonMauvaiseReponse : 'defaut'
 		}
-		const donneesSalle = await db.HGETALL('salles:' + salle)
-		if (!donneesSalle || !Object.prototype.hasOwnProperty.call(donneesSalle, 'donnees')) {
-			socket.emit('erreur')
-			return null
+	}
+
+	const normaliserUtilisateurs = (utilisateurs) => {
+		if (!Array.isArray(utilisateurs) || utilisateurs.length > nombreMaxUtilisateurs) return null
+		return utilisateurs.filter((utilisateur) => utilisateur && verifierIdentifiant(utilisateur.identifiant)).map((utilisateur) => {
+			const nom = verifierChaine(utilisateur.nom, longueurMaxNom) ? utilisateur.nom : ''
+			const avatar = verifierInformations(nom, utilisateur.avatar) ? utilisateur.avatar : ''
+			return { identifiant: utilisateur.identifiant, nom: nom, avatar: avatar, banni: utilisateur.banni === true }
+		})
+	}
+
+	const filtrerDonneesParticipant = (donnees, identifiant) => {
+		donnees.textes = Array.isArray(donnees.textes) ? donnees.textes.map((textesQuestion) => Array.isArray(textesQuestion) ? textesQuestion.filter((item) => item && item.identifiant === identifiant) : []) : []
+		delete donnees.groupesBannis
+	}
+
+	const definirSalonAnimateur = (salle) => {
+		return prefixeSalonAnimateur + salle
+	}
+
+	const scriptProlongerVerrou = 'if redis.call("get", KEYS[1]) == ARGV[1] then return redis.call("pexpire", KEYS[1], ARGV[2]) else return 0 end'
+
+	const scriptLibererVerrou = 'if redis.call("get", KEYS[1]) == ARGV[1] then return redis.call("del", KEYS[1]) else return 0 end'
+
+	const acquerirVerrouSalle = async (salle) => {
+		if (typeof salle !== 'string' || salle === '') return null
+		const cle = 'verrou-salle:' + salle
+		const jeton = randomBytes(16).toString('hex')
+		for (let tentative = 0; tentative < 40; tentative++) {
+			const verrouAcquis = await db.SET(cle, jeton, { NX: true, PX: dureeVerrouSalle })
+			if (verrouAcquis) {
+				const minuteur = setInterval(() => {
+					db.EVAL(scriptProlongerVerrou, { keys: [cle], arguments: [jeton, String(dureeVerrouSalle)] }).catch(() => {})
+				}, Math.round(dureeVerrouSalle / 2))
+				minuteur.unref()
+				return { jeton, minuteur }
+			}
+			await new Promise((resolve) => setTimeout(resolve, 25))
 		}
-		return analyserJSON(donneesSalle.donnees, {})
+		return null
+	}
+
+	const libererVerrouSalle = async (salle, verrou) => {
+		if (!verrou || verrou.libere) return
+		verrou.libere = true
+		clearInterval(verrou.minuteur)
+		try {
+			await db.EVAL(scriptLibererVerrou, { keys: ['verrou-salle:' + salle], arguments: [verrou.jeton] })
+		} catch (err) {
+			console.error(err.stack)
+		}
 	}
 
 	const envoyerGroupes = (destination, donnees) => {

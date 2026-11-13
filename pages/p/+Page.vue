@@ -1,5 +1,5 @@
 <template>
-	<div id="page" v-if="!utilisateurBanni">
+	<div id="page" v-if="!utilisateurBanni && !sessionAnimateur">
 		<a href="#conteneur" class="lien-evitement" @click.prevent="allerAuContenu">{{ $t('allerAuContenu') }}</a>
 		<div class="lecteur-ecran" aria-live="polite">{{ annonce }}</div>
 		<div id="salle">
@@ -56,14 +56,14 @@
 			<Transition name="fondu">
 				<footer v-if="statut === 'ouvert'">
 					<div class="section">
-						<span class="groupe" v-if="monGroupe">{{ monGroupe.nom }}</span>
+						<button type="button" class="groupe" :disabled="disabled" :title="$t('afficherGroupe')" :aria-label="$t('afficherGroupe') + ' ' + monGroupe.nom" @click="afficherModaleGroupe" v-if="monGroupe"><i class="material-icons" aria-hidden="true">groups</i><span>{{ monGroupe.nom }}</span></button>
 						<span class="score">{{ $t('score') }} {{ score }}</span>
 					</div>
 				</footer>
 			</Transition>
 		</div>
 
-		<div class="conteneur-modale" v-if="modaleInformations || modale === 'parametres' || modale === 'question' || modale === 'reponse'">
+		<div class="conteneur-modale" v-if="modaleInformations || modale === 'parametres' || modale === 'question' || modale === 'reponse' || (modale === 'groupe' && monGroupe)">
 			<div id="modale-parametres" class="modale" role="dialog" aria-modal="true" :aria-label="$t('parametres')" v-if="modale === 'parametres' || modaleInformations">
 				<header v-if="modale === 'parametres'">
 					<h2 class="titre">{{ $t('parametres') }}</h2>
@@ -108,6 +108,28 @@
 				</div>
 			</div>
 
+			<div id="modale-groupe" class="modale" role="dialog" aria-modal="true" aria-labelledby="titre-groupe-participant" v-else-if="modale === 'groupe' && monGroupe">
+				<header>
+					<h2 id="titre-groupe-participant" class="titre">{{ monGroupe.nom }}</h2>
+					<button type="button" class="fermer" :disabled="disabledModale" :title="$t('fermer')" :aria-label="$t('fermer')" @click="fermerModale"><i class="material-icons" aria-hidden="true">close</i></button>
+				</header>
+				<div class="conteneur">
+					<div class="contenu">
+						<h3>{{ $t('membres') }}</h3>
+						<ul class="membres-groupe">
+							<li v-for="membre in monGroupe.membres" :key="'membre_' + membre" :class="{'actif': membre === identifiant}">{{ definirNomParticipant(membre) }}</li>
+						</ul>
+						<h3>{{ $t('classementGroupes') }}</h3>
+						<ol class="classement-groupes">
+							<li v-for="groupe in groupesClasses" :key="'classement_' + groupe.identifiant" :class="{'actif': groupe.identifiant === identifiantJoueur}">
+								<span class="nom">{{ groupe.nom }}</span>
+								<span class="points">{{ groupe.score }}</span>
+							</li>
+						</ol>
+					</div>
+				</div>
+			</div>
+
 			<div id="modale-question" class="modale" role="dialog" aria-modal="true" aria-labelledby="titre-question-participant" v-else-if="modale === 'question'">
 				<div class="conteneur">
 					<div class="contenu">
@@ -142,7 +164,7 @@
 		<div id="conteneur" tabindex="-1" class="salle-fermee banni">
 			<div class="section">
 				<div class="information">
-					{{ $t('utilisateurBanni') }}
+					{{ sessionAnimateur ? $t('sessionAnimateur') : $t('utilisateurBanni') }}
 				</div>
 				<div class="points">
 					<span class="point" />
@@ -173,6 +195,7 @@ export default {
 		return {
 			annonce: '',
 			chronoAnnonce: '',
+			chronoSonReponse: '',
 			chargementPage: true,
 			chargement: false,
 			message: '',
@@ -206,6 +229,7 @@ export default {
 			repondant: '',
 			modeGroupes: false,
 			groupes: [],
+			participants: [],
 			indexQuestion: -1,
 			reponses: [],
 			resultats: [],
@@ -230,7 +254,8 @@ export default {
 			salle: this.$pageContext.pageProps.salle,
 			titre: this.$pageContext.pageProps.titre,
 			statut: this.$pageContext.pageProps.statut,
-			donnees: this.$pageContext.pageProps.donnees
+			donnees: this.$pageContext.pageProps.donnees,
+			sessionAnimateur: this.$pageContext.pageProps.sessionAnimateur === true
 		}
 	},
 	computed : {
@@ -253,6 +278,11 @@ export default {
 		},
 		participantRepondant () {
 			return this.premiereReponse !== '' && this.premiereReponse === this.identifiantJoueur && (!this.modeGroupes || this.repondant === this.identifiant)
+		},
+		groupesClasses () {
+			const groupes = this.groupes.map((groupe) => ({ identifiant: groupe.identifiant, nom: groupe.nom, score: this.definirScoreIdentifiant(groupe.identifiant) }))
+			groupes.sort((a, b) => b.score - a.score)
+			return groupes
 		}
 	},
 	created () {
@@ -269,6 +299,7 @@ export default {
 			this.langue = localStorage.getItem('digibuzzer_lang')
 		}
 		this.$i18n.locale = this.langue
+		if (this.sessionAnimateur) return
 		if (this.langue !== this.$pageContext.pageProps.langue) {
 			this.$socket.emit('modifierlangue', this.langue)
 		}
@@ -280,6 +311,7 @@ export default {
 		this.indexQuestion = parseInt(this.donnees.indexQuestion)
 		this.premiereReponse = this.donnees.premiereReponse
 		this.definirGroupes(this.donnees)
+		this.definirParticipants(this.donnees.utilisateurs || [])
 		if (this.donnees.hasOwnProperty('options')) {
 			this.options = this.donnees.options
 			if (!this.options.hasOwnProperty('scoreNegatif')) {
@@ -310,6 +342,7 @@ export default {
 	},
 	async mounted () {
 		document.getElementsByTagName('html')[0].setAttribute('lang', this.langue)
+		if (this.sessionAnimateur) return
 		if (this.statut === '' || this.nom === '' || this.avatar === '') {
 			this.afficherModaleInformations()
 		}
@@ -360,6 +393,7 @@ export default {
 	},
 	beforeUnmount () {
 		clearTimeout(this.chronoAnnonce)
+		clearTimeout(this.chronoSonReponse)
 		document.removeEventListener('keydown', this.gererClavier, false)
 		document.body.removeEventListener('touchstart', this.initialiserVerrouVeilleAudio, false)
 		document.body.removeEventListener('click', this.initialiserVerrouVeilleAudio, false)
@@ -396,6 +430,15 @@ export default {
 					} else {
 						document.querySelector('.modale .fermer')?.focus()
 					}
+				})
+			}
+		},
+		afficherModaleGroupe () {
+			if (this.monGroupe && this.modale !== 'question' && this.modale !== 'reponse') {
+				this.elementPrecedent = (document.activeElement || document.body)
+				this.modale = 'groupe'
+				this.$nextTick(() => {
+					document.querySelector('.modale .fermer')?.focus()
 				})
 			}
 		},
@@ -532,18 +575,33 @@ export default {
 			this.groupes = Array.isArray(donnees.groupes) ? donnees.groupes.filter((groupe) => groupe && Array.isArray(groupe.membres)) : []
 			this.repondant = typeof donnees.repondant === 'string' ? donnees.repondant : ''
 		},
-		definirScore () {
+		definirParticipants (utilisateurs) {
+			utilisateurs.forEach((utilisateur) => {
+				if (!utilisateur || typeof utilisateur.identifiant !== 'string' || !utilisateur.nom) return
+				const participant = this.participants.find((item) => item.identifiant === utilisateur.identifiant)
+				if (participant) {
+					participant.nom = utilisateur.nom
+				} else {
+					this.participants.push({ identifiant: utilisateur.identifiant, nom: utilisateur.nom })
+				}
+			})
+		},
+		definirNomParticipant (identifiant) {
+			if (identifiant === this.identifiant && this.nom !== '') return this.nom
+			return this.participants.find((participant) => participant.identifiant === identifiant)?.nom || '?'
+		},
+		definirScoreIdentifiant (identifiant) {
 			let score = 0
 			this.resultats.forEach((question) => {
 				question.forEach((resultat) => {
-					if (resultat.identifiant === this.identifiantJoueur) {
+					if (resultat.identifiant === identifiant) {
 						score = score + resultat.points
 					}
 				})
 			})
-			if (this.donnees.bonus.map((e) => e.identifiant).includes(this.identifiantJoueur) === true) {
+			if (this.donnees.bonus.map((e) => e.identifiant).includes(identifiant) === true) {
 				this.donnees.bonus.forEach((bonus) => {
-					if (bonus.identifiant === this.identifiantJoueur) {
+					if (bonus.identifiant === identifiant) {
 						score = score + bonus.points
 					}
 				})
@@ -551,7 +609,10 @@ export default {
 			if (this.options.scoreNegatif === false && score < 0) {
 				score = 0
 			}
-			this.score = score
+			return score
+		},
+		definirScore () {
+			this.score = this.definirScoreIdentifiant(this.identifiantJoueur)
 		},
 		rechargerDonnees (notification) {
 			this.chargement = true
@@ -572,6 +633,7 @@ export default {
 				}
 				this.premiereReponse = this.donnees.premiereReponse
 				this.definirGroupes(this.donnees)
+				this.definirParticipants(this.donnees.utilisateurs || [])
 				if (this.donnees.hasOwnProperty('options')) {
 					this.options = this.donnees.options
 					if (!this.options.hasOwnProperty('scoreNegatif')) {
@@ -628,7 +690,7 @@ export default {
 		gererClavier (event) {
 			if (event.key === 'Escape' && this.message !== '') {
 				this.fermerMessage()
-			} else if (event.key === 'Escape' && (this.modale === 'parametres' || this.modaleInformations)) {
+			} else if (event.key === 'Escape' && (this.modale === 'parametres' || this.modale === 'groupe' || this.modaleInformations)) {
 				this.fermerModale()
 			} else if (event.key === ' ' && this.modale === '' && this.statut === 'ouvert') {
 				this.envoyerReponse()
@@ -683,6 +745,18 @@ export default {
 			this.audio.src = chemin
 			this.audio.play().catch(() => {})
 		},
+		lireSonReponse () {
+			let delai = 300
+			if (this.audioBuzzer && !this.audioBuzzer.paused && !this.audioBuzzer.ended && Number.isFinite(this.audioBuzzer.duration)) {
+				delai = delai + (this.audioBuzzer.duration - this.audioBuzzer.currentTime) * 1000
+			}
+			clearTimeout(this.chronoSonReponse)
+			this.chronoSonReponse = setTimeout(() => {
+				if (this.modale === 'reponse' && this.icone === 'pending') {
+					this.lireSon('/fx/reponse.mp3')
+				}
+			}, delai)
+		},
 		gererBruitages () {
 			this.audioActive = !this.audioActive
 			this.$nextTick(() => {
@@ -729,6 +803,10 @@ export default {
 			this.$socket.emit('deconnexion', this.salle)
 		},
 		ecouterSocket () {
+			this.$socket.io.on('reconnect', () => {
+				this.rechargerDonnees('')
+			})
+
 			this.$socket.on('salleouverte', (salle) => {
 				this.statut = 'ouvert'
 				this.titre = salle.titre
@@ -784,14 +862,14 @@ export default {
 				if (this.participantRepondant) {
 					this.annoncer(this.$t('aVousDeRepondre'))
 				} else if (this.modeGroupes && identifiant === this.identifiantJoueur) {
-					this.annoncer(this.$t('membreGroupeRepond'))
+					this.annoncer(this.$t('premierBuzzGroupe'))
 				} else {
 					this.annoncer(this.$t('autreParticipantRepond'))
 				}
 				if (this.participantRepondant) {
 					this.modale = 'reponse'
 					this.icone = 'pending'
-					this.lireSon('/fx/reponse.mp3')
+					this.lireSonReponse()
 					if (this.options.reponses === 'ecrites') {
 						this.$nextTick(() => {
 							document.querySelector('#modale-reponse textarea')?.focus()
@@ -800,22 +878,20 @@ export default {
 				}
 			})
 
-			this.$socket.on('texteenvoye', (texte) => {
-				this.textes[this.indexQuestion].push(texte)
-			})
-
 			this.$socket.on('reponseannulee', (identifiant) => {
-				const reponseParticipantAnnulee = identifiant === this.identifiantJoueur && this.participantRepondant
+				const modaleReponse = this.modale === 'reponse' && this.participantRepondant
 				this.premiereReponse = ''
 				this.repondant = ''
-				if (reponseParticipantAnnulee) {
+				if (identifiant === this.identifiantJoueur) {
 					this.annoncer(this.$t('mauvaiseReponse'))
 					this.lireSon(this.cheminSon('sonMauvaiseReponse', this.options.sonMauvaiseReponse))
-					this.icone = 'clear'
-					setTimeout(() => {
-						this.modale = ''
-						this.icone = 'pending'
-					}, 2000)
+					if (modaleReponse) {
+						this.icone = 'clear'
+						setTimeout(() => {
+							this.modale = ''
+							this.icone = 'pending'
+						}, 2000)
+					}
 				}
 			})
 
@@ -847,7 +923,7 @@ export default {
 						}
 					})
 				} else {
-					this.resultats[donnees.indexQuestion].push({ identifiant: donnees.identifiant, points: parseInt(donnees.points) })
+					this.resultats[donnees.indexQuestion].push({ identifiant: donnees.identifiant, points: parseInt(donnees.points), repondant: donnees.repondant })
 				}
 				this.definirScore()
 			})
@@ -868,6 +944,17 @@ export default {
 			this.$socket.on('groupes', (donnees) => {
 				this.definirGroupes({ modeGroupes: donnees.modeGroupes, groupes: donnees.groupes, repondant: this.repondant })
 				this.definirScore()
+				if (this.modale === 'groupe' && !this.monGroupe) {
+					this.modale = ''
+				}
+			})
+
+			this.$socket.on('connexion', (donnees) => {
+				this.definirParticipants(donnees.utilisateurs || [])
+			})
+
+			this.$socket.on('informations', (donnees) => {
+				this.definirParticipants([donnees])
 			})
 
 			this.$socket.on('utilisateurbanni', (identifiant) => {
@@ -937,8 +1024,67 @@ export default {
 }
 
 footer .groupe {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	max-width: 40%;
+	font-size: 18px;
 	font-weight: 700;
-	margin-right: 15px;
+	margin-right: 30px;
+	cursor: pointer;
+}
+
+footer .groupe i {
+	font-size: 24px;
+	font-weight: 400;
+	line-height: 1;
+	user-select: none;
+}
+
+footer .groupe span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+footer .groupe:disabled {
+	cursor: default;
+}
+
+#modale-groupe {
+	max-width: 500px;
+}
+
+#modale-groupe h3 {
+	font-weight: 700;
+	font-size: 17px;
+	margin-bottom: 10px;
+}
+
+#modale-groupe .membres-groupe,
+#modale-groupe .classement-groupes {
+	margin-bottom: 20px;
+}
+
+#modale-groupe .membres-groupe li,
+#modale-groupe .classement-groupes li {
+	padding: 7px 0;
+	font-size: 16px;
+	border-top: 1px solid #ddd;
+}
+
+#modale-groupe .classement-groupes {
+	list-style: decimal inside;
+}
+
+#modale-groupe .classement-groupes .points {
+	float: right;
+	font-weight: 700;
+	color: #009688;
+}
+
+#modale-groupe li.actif {
+	font-weight: 700;
 }
 
 #conteneur.salle-fermee {

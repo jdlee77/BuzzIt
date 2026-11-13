@@ -136,7 +136,12 @@
 	"groupeDe": "Gruppe von {nom}",
 	"listeGroupes": "Gruppenliste",
 	"aucunGroupeParticipant": "Du gehörst keiner Gruppe an. Du kannst nicht buzzern.",
-	"membreGroupeRepond": "Ein Mitglied deiner Gruppe hat zuerst gebuzzert.",
+	"premierBuzzGroupe": "Ein Mitglied deiner Gruppe hat zuerst gebuzzert.",
 	"groupesVerrouilles": "Die Gruppen können nach dem Start der ersten Frage nicht mehr geändert werden.",
-	"aucunGroupeAvecMembres": "Füge mindestens einen Teilnehmer zu einer Gruppe hinzu, bevor du eine Frage startest."
+	"aucunGroupeAvecMembres": "Füge mindestens einen Teilnehmer zu einer Gruppe hinzu, bevor du eine Frage startest.",
+	"groupesSansMembres": "Jede Gruppe muss mindestens einen Teilnehmer haben, bevor du die erste Frage startest.",
+	"sessionAnimateur": "Du leitest in diesem Browser bereits einen Raum. Um teilzunehmen, verwende ein privates Fenster oder einen anderen Browser.",
+	"modifierNomGroupe": "Gruppennamen ändern",
+	"afficherGroupe": "Meine Gruppe anzeigen",
+	"classementGroupes": "Gruppenrangliste"
 }

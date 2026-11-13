@@ -136,7 +136,12 @@
 	"groupeDe": "{nom}(r)en taldea",
 	"listeGroupes": "Taldeen zerrenda",
 	"aucunGroupeParticipant": "Ez zaude inongo taldetan. Ezin duzu buzzerra sakatu.",
-	"membreGroupeRepond": "Zure taldeko kide batek sakatu du lehenik.",
+	"premierBuzzGroupe": "Zure taldeko kide batek sakatu du lehenik.",
 	"groupesVerrouilles": "Lehen galdera abiarazi ondoren, taldeak ezin dira aldatu.",
-	"aucunGroupeAvecMembres": "Gehitu gutxienez parte-hartzaile bat talde batera galdera bat abiarazi aurretik."
+	"aucunGroupeAvecMembres": "Gehitu gutxienez parte-hartzaile bat talde batera galdera bat abiarazi aurretik.",
+	"groupesSansMembres": "Talde bakoitzak gutxienez parte-hartzaile bat izan behar du lehen galdera abiarazi aurretik.",
+	"sessionAnimateur": "Dagoeneko gela bat dinamizatzen ari zara nabigatzaile honetan. Parte hartzeko, erabili nabigazio pribatuko leiho bat edo beste nabigatzaile bat.",
+	"modifierNomGroupe": "Taldearen izena aldatu",
+	"afficherGroupe": "Nire taldea erakutsi",
+	"classementGroupes": "Taldeen sailkapena"
 }

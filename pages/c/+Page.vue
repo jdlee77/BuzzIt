@@ -232,6 +232,7 @@
 								<span class="entete-groupe">
 									<span class="icone-groupe" :style="{ backgroundColor: definirCouleurGroupe(groupe.nom) }" aria-hidden="true"><i class="material-icons">groups</i></span>
 									<span class="nom-groupe">{{ groupe.nom }}</span>
+									<button type="button" class="modifier-groupe" :disabled="disabled" :title="$t('modifierNomGroupe')" :aria-label="$t('modifierNomGroupe') + ' ' + groupe.nom" @click="afficherModaleNomGroupe(groupe)"><i class="material-icons" aria-hidden="true">edit</i></button>
 								</span>
 								<ul class="membres-groupe" v-if="groupe.membres.length > 0">
 									<li class="membre" v-for="membre in groupe.membres" :key="'membre_' + groupe.identifiant + '_' + membre">
@@ -418,6 +419,24 @@
 			</div>
 		</div>
 
+		<div class="conteneur-modale" v-else-if="modale === 'nom-groupe'">
+			<div id="modale-nom-groupe" class="modale" role="dialog" aria-modal="true" :aria-label="$t('modifierNomGroupe')">
+				<header>
+					<h2 class="titre">{{ $t('modifierNomGroupe') }}</h2>
+					<button type="button" class="fermer" :disabled="disabledModale" :title="$t('fermer')" :aria-label="$t('fermer')" @click="fermerModale"><i class="material-icons" aria-hidden="true">close</i></button>
+				</header>
+				<div class="conteneur">
+					<div class="contenu">
+						<label for="champ-nom-groupe">{{ $t('nomGroupe') }}</label>
+						<input id="champ-nom-groupe" type="text" :value="donneesGroupe.nom" maxlength="50" @keydown.enter="modifierNomGroupe" :disabled="disabledModale">
+						<div class="actions">
+							<button type="button" class="bouton" :disabled="disabledModale" @click="modifierNomGroupe">{{ $t('valider') }}</button>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+
 		<div class="conteneur-modale" v-else-if="modale === 'code-qr'">
 			<div id="modale-codeqr" class="modale" role="dialog" aria-modal="true" :aria-label="$t('codeQR')">
 				<header>
@@ -540,6 +559,7 @@ export default {
 			texte: '',
 			classement: false,
 			donneesScore: {},
+			donneesGroupe: {},
 			clipboard: null,
 			codeqr: null,
 			domaine: '',
@@ -845,6 +865,22 @@ export default {
 			this.groupes = donnees.groupes
 			this.$socket.emit('groupes', { salle: this.salle, modeGroupes: donnees.modeGroupes, groupes: donnees.groupes })
 		},
+		afficherModaleNomGroupe (groupe) {
+			this.elementPrecedent = (document.activeElement || document.body)
+			this.donneesGroupe = { identifiant: groupe.identifiant, nom: groupe.nom }
+			this.modale = 'nom-groupe'
+			this.$nextTick(() => {
+				document.querySelector('#modale-nom-groupe input')?.focus()
+			})
+		},
+		modifierNomGroupe () {
+			const nom = document.querySelector('#modale-nom-groupe input').value.trim()
+			if (nom !== '' && nom.length <= 50 && nom !== this.donneesGroupe.nom) {
+				this.$socket.emit('renommergroupe', { salle: this.salle, groupe: this.donneesGroupe.identifiant, nom: nom })
+			}
+			this.fermerModale()
+			this.donneesGroupe = {}
+		},
 		affecterParticipant (identifiant, event) {
 			const groupe = event.target.value
 			event.target.value = ''
@@ -1048,6 +1084,10 @@ export default {
 			})
 		},
 		modifierIndexQuestion () {
+			if (this.modeGroupes && this.indexQuestion === -1 && this.groupes.some((groupe) => groupe.membres.length === 0)) {
+				this.message = this.$t('groupesSansMembres')
+				return
+			}
 			if (this.modeGroupes && !this.groupes.some((groupe) => groupe.membres.length > 0)) {
 				this.message = this.$t('aucunGroupeAvecMembres')
 				return
@@ -1132,6 +1172,7 @@ export default {
 				this.$socket.emit('reponsecomptabilisee', { salle: this.salle, identifiant: this.premiereReponse, type: type, points: points, indexQuestion: this.indexQuestion })
 				this.modale = ''
 				this.premiereReponse = ''
+				this.texte = ''
 				this.repondant = ''
 				this.$nextTick(() => {
 					document.querySelector('footer .bouton:nth-child(2)')?.focus()
@@ -1177,22 +1218,46 @@ export default {
 				}
 			})
 		},
+		formaterCelluleCSV (valeur) {
+			let texte = String(valeur ?? '')
+			if (/^[=+\-@\t\r]/.test(texte)) {
+				texte = '\'' + texte
+			}
+			return '"' + texte.replace(/"/g, '""') + '"'
+		},
+		definirPointsMembre (identifiant) {
+			let points = 0
+			this.resultats.forEach((question) => {
+				question.forEach((resultat) => {
+					if (resultat.repondant === identifiant) {
+						points = points + parseInt(resultat.points)
+					}
+				})
+			})
+			return points
+		},
 		exporterGroupes () {
 			let texte = ''
 			const totalQuestions = this.resultats.length
-			texte += this.$t('groupe') + ',' + this.$t('membres') + ',' + this.$t('total') + ','
+			texte += this.formaterCelluleCSV(this.$t('groupe')) + ',' + this.formaterCelluleCSV(this.$t('membres')) + ',' + this.formaterCelluleCSV(this.$t('total')) + ','
 			for (let i = 0; i < totalQuestions; i++) {
-				texte += this.$t('question') + ' ' + (i + 1) + ','
+				texte += this.formaterCelluleCSV(this.$t('question') + ' ' + (i + 1)) + ','
 			}
-			texte += this.$t('bonus') + '\n'
+			texte += this.formaterCelluleCSV(this.$t('bonus')) + '\n'
 			this.groupesClasses.forEach((groupe) => {
-				texte += groupe.nom.replace(/,/g, ' ') + ',' + groupe.membres.map((membre) => this.definirInfosParticipant(membre).nom.replace(/,/g, ' ')).join(' / ') + ',' + groupe.score + ','
+				texte += this.formaterCelluleCSV(groupe.nom) + ',' + this.formaterCelluleCSV(groupe.membres.map((membre) => this.definirInfosParticipant(membre).nom).join(' / ')) + ',' + groupe.score + ','
 				for (let i = 0; i < totalQuestions; i++) {
-					const resultat = this.resultats[i].find((u) => u.identifiant === groupe.identifiant)
-					texte += (resultat ? resultat.points : 0) + ','
+					const points = this.resultats[i].filter((u) => u.identifiant === groupe.identifiant).reduce((total, u) => total + parseInt(u.points), 0)
+					texte += points + ','
 				}
 				const bonus = this.donnees.bonus.find((u) => u.identifiant === groupe.identifiant)
 				texte += (bonus ? bonus.points : 0) + '\n'
+			})
+			texte += '\n' + this.formaterCelluleCSV(this.$t('nomOuPseudo')) + ',' + this.formaterCelluleCSV(this.$t('groupe')) + ',' + this.formaterCelluleCSV(this.$t('total')) + '\n'
+			this.groupesClasses.forEach((groupe) => {
+				groupe.membres.forEach((membre) => {
+					texte += this.formaterCelluleCSV(this.definirInfosParticipant(membre).nom) + ',' + this.formaterCelluleCSV(groupe.nom) + ',' + this.definirPointsMembre(membre) + '\n'
+				})
 			})
 			const blob = new Blob([texte], { type: 'text/csv;charset=utf-8' })
 			saveAs(blob, this.salle + '.csv')
@@ -1203,27 +1268,20 @@ export default {
 			} else if (this.resultats.length > 0) {
 				let texte = ''
 				const totalQuestions = this.resultats.length
-				texte += this.$t('nomOuPseudo') + ',' + this.$t('total') + ','
+				texte += this.formaterCelluleCSV(this.$t('nomOuPseudo')) + ',' + this.formaterCelluleCSV(this.$t('total')) + ','
 				for (let i = 0; i < totalQuestions; i++) {
-					texte += this.$t('question') + ' ' + (i + 1) + ','
+					texte += this.formaterCelluleCSV(this.$t('question') + ' ' + (i + 1)) + ','
 				}
-				texte += this.$t('bonus') + '\n'
+				texte += this.formaterCelluleCSV(this.$t('bonus')) + '\n'
 				this.donneesUtilisateurs.forEach((utilisateur) => {
 					if (utilisateur.banni) {
-						texte += utilisateur.nom + ' (' + this.$t('banni') + ') ' + ',' + utilisateur.score + ','
+						texte += this.formaterCelluleCSV(utilisateur.nom + ' (' + this.$t('banni') + ')') + ',' + utilisateur.score + ','
 					} else {
-						texte += utilisateur.nom + ',' + utilisateur.score + ','
+						texte += this.formaterCelluleCSV(utilisateur.nom) + ',' + utilisateur.score + ','
 					}
 					for (let i = 0; i < totalQuestions; i++) {
-						if (this.resultats[i].map((e) => e.identifiant).includes(utilisateur.identifiant) === true) {
-							this.resultats[i].forEach((u) => {
-								if (utilisateur.identifiant === u.identifiant) {
-									texte += u.points + ','
-								}
-							})
-						} else {
-							texte += 0 + ','
-						}
+						const points = this.resultats[i].filter((u) => u.identifiant === utilisateur.identifiant).reduce((total, u) => total + parseInt(u.points), 0)
+						texte += points + ','
 					}
 					if (this.donnees.bonus.map((e) => e.identifiant).includes(utilisateur.identifiant) === true) {
 						this.donnees.bonus.forEach((u) => {
@@ -1288,6 +1346,7 @@ export default {
 				if (this.donnees.hasOwnProperty('textes')) {
 					this.textes = this.donnees.textes
 				}
+				this.texte = ''
 				if (this.statutQuestion === 'reponses' && this.premiereReponse !== '') {
 					this.points = this.options.points
 					this.pointsRetranches = this.options.pointsRetranches
@@ -1324,7 +1383,7 @@ export default {
 		gererClavier (event) {
 			if (event.key === 'Escape' && this.message !== '') {
 				this.fermerMessage()
-			} else if (event.key === 'Escape' && (this.modale === 'titre' || this.modale === 'langues' || this.modale === 'code-qr' || this.modale === 'score' || this.modale === 'confirmation')) {
+			} else if (event.key === 'Escape' && (this.modale === 'titre' || this.modale === 'langues' || this.modale === 'code-qr' || this.modale === 'score' || this.modale === 'nom-groupe' || this.modale === 'confirmation')) {
 				this.fermerModale()
 			} else if (event.key === 'Tab') {
 				if (this.message !== '') {
@@ -1364,6 +1423,10 @@ export default {
 			}
 		},
 		ecouterSocket () {
+			this.$socket.io.on('reconnect', () => {
+				this.rechargerDonnees('')
+			})
+
 			this.$socket.on('connexion', (donnees) => {
 				if (!this.donnees.utilisateursBannis) {
 					this.donnees.utilisateursBannis = []
@@ -1441,7 +1504,7 @@ export default {
 			})
 
 			this.$socket.on('reponse', (reponse) => {
-				if (reponse.salle === this.salle && this.premiereReponse === '') {
+				if (reponse.salle === this.salle && this.premiereReponse === '' && this.statutQuestion === 'reponses' && !(this.donnees.utilisateursBannis || []).includes(reponse.identifiant)) {
 					let identifiantJoueur = reponse.identifiant
 					if (this.modeGroupes) {
 						const groupe = this.definirGroupeParticipant(reponse.identifiant)
@@ -1452,6 +1515,7 @@ export default {
 					this.elementPrecedent = (document.activeElement || document.body)
 					this.premiereReponse = identifiantJoueur
 					this.repondant = reponse.identifiant
+					this.texte = ''
 					this.points = this.options.points
 					this.pointsRetranches = this.options.pointsRetranches
 					this.modale = 'utilisateur'
@@ -1476,8 +1540,18 @@ export default {
 				this.reponses[this.indexQuestion].push(identifiant)
 			})
 
-			this.$socket.on('texteenvoye', (texte) => {
-				this.textes[this.indexQuestion].push(texte)
+			this.$socket.on('texteenvoye', (donnees) => {
+				this.textes[this.indexQuestion]?.push({ identifiant: donnees.identifiant, texte: donnees.texte })
+			})
+
+			this.$socket.on('reponserefusee', (donnees) => {
+				this.premiereReponse = donnees.premiereReponse
+				this.repondant = donnees.repondant
+				if (this.premiereReponse === '' && this.modale === 'utilisateur') {
+					this.modale = ''
+					this.texte = ''
+					this.gererFocus()
+				}
 			})
 
 			this.$socket.on('reponseannulee', () => {
@@ -1496,7 +1570,7 @@ export default {
 						}
 					})
 				} else {
-					this.resultats[donnees.indexQuestion].push({ identifiant: donnees.identifiant, points: parseInt(donnees.points) })
+					this.resultats[donnees.indexQuestion].push({ identifiant: donnees.identifiant, points: parseInt(donnees.points), repondant: donnees.repondant })
 				}
 			})
 
@@ -1520,6 +1594,11 @@ export default {
 
 			this.$socket.on('groupesverrouilles', () => {
 				this.message = this.$t('groupesVerrouilles')
+			})
+
+			this.$socket.on('groupessansmembres', () => {
+				this.chargement = false
+				this.message = this.$t('groupesSansMembres')
 			})
 
 			this.$socket.on('groupesvides', () => {
@@ -1550,10 +1629,12 @@ export default {
 			})
 
 			this.$socket.on('erreur', () => {
+				this.chargement = false
 				this.message = this.$t('erreurCommunicationServeur')
 			})
 
 			this.$socket.on('erreursalle', () => {
+				this.chargement = false
 				this.message = this.$t('salleInexistante')
 			})
 		}
@@ -1834,6 +1915,20 @@ export default {
 	font-size: 24px;
 }
 
+.utilisateurs .utilisateur.groupe .modifier-groupe {
+	flex-shrink: 0;
+	margin-left: auto;
+	line-height: 1;
+	color: #001d1d;
+	font-size: 24px;
+	padding: 3px 1rem;
+	background: #fff;
+	border: 1px solid #ddd;
+	border-radius: 4px;
+	cursor: pointer;
+	opacity: 0;
+}
+
 .utilisateurs .utilisateur.groupe span.nom-groupe {
 	font-weight: 700;
 	font-size: 17px;
@@ -1899,6 +1994,7 @@ export default {
 
 .utilisateurs .utilisateur.groupe .membre .bannir {
 	display: inline-flex;
+	opacity: 1;
 	position: static;
 	flex-shrink: 0;
 	font-size: 24px;
@@ -1938,7 +2034,6 @@ export default {
 }
 
 .utilisateurs .utilisateur .score .modifier {
-	display: none;
 	position: absolute;
 	top: 8px;
 	right: 0;
@@ -1949,10 +2044,17 @@ export default {
 	background: #fff;
 	border: 1px solid #ddd;
 	border-radius: 4px;
+	opacity: 0;
+}
+
+.utilisateurs .utilisateur .score:hover .modifier,
+.utilisateurs .utilisateur .score .modifier:focus-visible,
+.utilisateurs .utilisateur.groupe .entete-groupe:hover .modifier-groupe,
+.utilisateurs .utilisateur.groupe .modifier-groupe:focus-visible {
+	opacity: 1;
 }
 
 .utilisateurs .utilisateur .bannir {
-	display: none;
 	position: absolute;
 	top: 5px;
 	right: 5px;
@@ -1960,11 +2062,12 @@ export default {
 	color: #8a8a8a;
 	font-size: 24px;
 	cursor: pointer;
+	opacity: 0;
 }
 
 .utilisateurs .utilisateur:hover .bannir,
-.utilisateurs .utilisateur .score:hover .modifier {
-	display: block;
+.utilisateurs .utilisateur .bannir:focus-visible {
+	opacity: 1;
 }
 
 .utilisateurs .utilisateur.banni {
@@ -2155,6 +2258,10 @@ h3.bannis {
 	.utilisateurs .utilisateur span.avatar img {
 		max-width: 100%;
 	}
+
+	.utilisateurs .utilisateur.groupe {
+		width: 100%;
+	}
 }
 
 @media screen and (min-width: 600px) and (max-width: 1023px) {
@@ -2166,6 +2273,15 @@ h3.bannis {
 	.utilisateurs .utilisateur:nth-child(3n) {
 		margin-right: 0;
 	}
+
+	.utilisateurs .utilisateur.groupe {
+		width: 48.25%;
+		margin-right: 3.5%;
+	}
+
+	.utilisateurs .utilisateur.groupe:nth-child(2n) {
+		margin-right: 0;
+	}
 }
 
 @media screen and (min-width: 1024px) {
@@ -2175,6 +2291,15 @@ h3.bannis {
 	}
 
 	.utilisateurs .utilisateur:nth-child(4n) {
+		margin-right: 0;
+	}
+
+	.utilisateurs .utilisateur.groupe {
+		width: 32%;
+		margin-right: 2%;
+	}
+
+	.utilisateurs .utilisateur.groupe:nth-child(3n) {
 		margin-right: 0;
 	}
 }

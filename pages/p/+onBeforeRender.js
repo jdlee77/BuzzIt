@@ -6,7 +6,7 @@ const onBeforeRender = async (pageContext) => {
 	const reponse = await axios.post(pageContext.hote + '/api/recuperer-donnees-salle', {
 		salle: salle
 	}, {
-		headers: { 'Content-Type': 'application/json' }
+		headers: pageContext.cookie ? { 'Content-Type': 'application/json', Cookie: pageContext.cookie } : { 'Content-Type': 'application/json' }
 	}).catch(() => {
 		erreur = true
 		pageProps = { erreur }
@@ -26,7 +26,8 @@ const onBeforeRender = async (pageContext) => {
 		const titre = reponse.data.titre
 		const statut = reponse.data.statut
 		const donnees = reponse.data.donnees
-		pageProps = { urlOriginal, params, hote, langues, identifiant, nom, avatar, langue, salle, titre, statut, donnees }
+		const sessionAnimateur = pageContext.sessionAnimateur === true
+		pageProps = { urlOriginal, params, hote, langues, identifiant, nom, avatar, langue, salle, titre, statut, donnees, sessionAnimateur }
 	}
 	return {
 		pageContext: {

@@ -136,7 +136,12 @@
 	"groupeDe": "Gruppo di {nom}",
 	"listeGroupes": "Elenco dei gruppi",
 	"aucunGroupeParticipant": "Non fai parte di nessun gruppo. Non puoi premere il buzzer.",
-	"membreGroupeRepond": "Un membro del tuo gruppo ha premuto per primo.",
+	"premierBuzzGroupe": "Un membro del tuo gruppo ha premuto per primo.",
 	"groupesVerrouilles": "I gruppi non possono più essere modificati dopo l’avvio della prima domanda.",
-	"aucunGroupeAvecMembres": "Aggiungi almeno un partecipante a un gruppo prima di avviare una domanda."
+	"aucunGroupeAvecMembres": "Aggiungi almeno un partecipante a un gruppo prima di avviare una domanda.",
+	"groupesSansMembres": "Ogni gruppo deve avere almeno un partecipante prima di avviare la prima domanda.",
+	"sessionAnimateur": "Stai già animando una stanza in questo browser. Per partecipare, usa una finestra di navigazione privata o un altro browser.",
+	"modifierNomGroupe": "Modifica il nome del gruppo",
+	"afficherGroupe": "Mostra il mio gruppo",
+	"classementGroupes": "Classifica dei gruppi"
 }

@@ -136,7 +136,12 @@
 	"groupeDe": "Groupe de {nom}",
 	"listeGroupes": "Liste des groupes",
 	"aucunGroupeParticipant": "Vous ne faites partie d'aucun groupe. Vous ne pouvez pas buzzer.",
-	"membreGroupeRepond": "Un membre de votre groupe a buzzé en premier.",
+	"premierBuzzGroupe": "Un membre de votre groupe a buzzé en premier.",
 	"groupesVerrouilles": "Les groupes ne peuvent plus être modifiés une fois la première question lancée.",
-	"aucunGroupeAvecMembres": "Ajoutez au moins un participant dans un groupe avant de lancer une question."
+	"aucunGroupeAvecMembres": "Ajoutez au moins un participant dans un groupe avant de lancer une question.",
+	"groupesSansMembres": "Chaque groupe doit compter au moins un participant avant de lancer la première question.",
+	"sessionAnimateur": "Vous animez déjà une salle dans ce navigateur. Pour participer, utilisez une fenêtre de navigation privée ou un autre navigateur.",
+	"modifierNomGroupe": "Modifier le nom du groupe",
+	"afficherGroupe": "Afficher mon groupe",
+	"classementGroupes": "Classement des groupes"
 }

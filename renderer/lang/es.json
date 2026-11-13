@@ -136,7 +136,12 @@
 	"groupeDe": "Grupo de {nom}",
 	"listeGroupes": "Lista de grupos",
 	"aucunGroupeParticipant": "No formas parte de ningún grupo. No puedes pulsar.",
-	"membreGroupeRepond": "Un miembro de tu grupo ha pulsado primero.",
+	"premierBuzzGroupe": "Un miembro de tu grupo ha pulsado primero.",
 	"groupesVerrouilles": "Los grupos ya no se pueden modificar una vez lanzada la primera pregunta.",
-	"aucunGroupeAvecMembres": "Añade al menos un participante a un grupo antes de lanzar una pregunta."
+	"aucunGroupeAvecMembres": "Añade al menos un participante a un grupo antes de lanzar una pregunta.",
+	"groupesSansMembres": "Cada grupo debe tener al menos un participante antes de lanzar la primera pregunta.",
+	"sessionAnimateur": "Ya estás animando una sala en este navegador. Para participar, usa una ventana de navegación privada u otro navegador.",
+	"modifierNomGroupe": "Modificar el nombre del grupo",
+	"afficherGroupe": "Mostrar mi grupo",
+	"classementGroupes": "Clasificación de los grupos"
 }
