@@ -1,6 +1,6 @@
 {
   "name": "digibuzzer",
-  "version": "0.8.4",
+  "version": "0.8.5",
   "homepage": "https://digibuzzer.app",
   "repository": {
     "type": "git",
@@ -70,10 +70,10 @@
     "utf-8-validate": "^6.0.6"
   },
   "allowScripts": {
-    "bufferutil@4.1.0": true,
+    "bufferutil@4.2.0": true,
     "sharp@0.35.3": true,
     "utf-8-validate@6.0.6": true,
-    "eiows@11.1.1": true,
+    "eiows@11.2.0": true,
     "esbuild@0.28.2": true
   }
 }
