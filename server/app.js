@@ -53,7 +53,7 @@ async function demarrerServeur () {
 		throw new Error('DOMAIN manquante ou invalide dans les variables d\'environnement (ex. : https://digibuzzer.app). Arrêt du serveur.')
 	}
 	const hoteWs = hote.replace(/^https:\/\//, 'wss://').replace(/^http:\/\//, 'ws://')
-	const langues = ['fr', 'en', 'it', 'de', 'es', 'eu']
+	const langues = ['fr', 'es', 'it', 'eu', 'de', 'en']
 	const longueurMaxTitre = 300
 	const longueurMaxNom = 100
 	const longueurMaxTexte = 5000

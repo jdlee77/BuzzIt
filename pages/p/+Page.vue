@@ -73,12 +73,7 @@
 					<div class="contenu">
 						<label id="libelle-langue-participant" v-if="modale === 'parametres'">{{ $t('langue') }}</label>
 						<div class="langue" role="group" aria-labelledby="libelle-langue-participant" v-if="modale === 'parametres'">
-							<button type="button" :disabled="disabledModale" title="Français" aria-label="FR, Français" lang="fr" :aria-pressed="langue === 'fr' ? 'true' : 'false'" :class="{'selectionne': langue === 'fr'}" @click="modifierLangue('fr')">FR</button>
-							<button type="button" :disabled="disabledModale" title="Español" aria-label="ES, Español" lang="es" :aria-pressed="langue === 'es' ? 'true' : 'false'" :class="{'selectionne': langue === 'es'}" @click="modifierLangue('es')">ES</button>
-							<button type="button" :disabled="disabledModale" title="Italiano" aria-label="IT, Italiano" lang="it" :aria-pressed="langue === 'it' ? 'true' : 'false'" :class="{'selectionne': langue === 'it'}" @click="modifierLangue('it')">IT</button>
-							<button type="button" :disabled="disabledModale" title="Euskaraz" aria-label="EU, Euskaraz" lang="eu" :aria-pressed="langue === 'eu' ? 'true' : 'false'" :class="{'selectionne': langue === 'eu'}" @click="modifierLangue('eu')">EU</button>
-							<button type="button" :disabled="disabledModale" title="Deutsch" aria-label="DE, Deutsch" lang="de" :aria-pressed="langue === 'de' ? 'true' : 'false'" :class="{'selectionne': langue === 'de'}" @click="modifierLangue('de')">DE</button>
-							<button type="button" :disabled="disabledModale" title="English" aria-label="EN, English" lang="en" :aria-pressed="langue === 'en' ? 'true' : 'false'" :class="{'selectionne': langue === 'en'}" @click="modifierLangue('en')">EN</button>
+							<button v-for="element in langues" :key="'langue_' + element" type="button" :disabled="disabledModale" :title="nomsLangues[element]" :aria-label="element.toUpperCase() + ', ' + nomsLangues[element]" :lang="element" :aria-pressed="langue === element ? 'true' : 'false'" :class="{'selectionne': langue === element}" @click="modifierLangue(element)">{{ element.toUpperCase() }}</button>
 						</div>
 						<label for="nom">{{ $t('nomOuPseudo') }}</label>
 						<input id="nom" type="text" v-model="nomProvisoire" :disabled="nom !== '' && avatar !== '' && statut !== ''">
@@ -250,6 +245,7 @@ export default {
 			nom: this.$pageContext.pageProps.nom,
 			avatar: this.$pageContext.pageProps.avatar,
 			langues: this.$pageContext.pageProps.langues,
+			nomsLangues: { fr: 'Français', es: 'Español', it: 'Italiano', eu: 'Euskaraz', de: 'Deutsch', en: 'English' },
 			langue: this.$pageContext.pageProps.langue,
 			salle: this.$pageContext.pageProps.salle,
 			titre: this.$pageContext.pageProps.titre,

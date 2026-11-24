@@ -340,12 +340,7 @@
 				</header>
 				<div class="conteneur">
 					<div class="contenu">
-						<button type="button" :disabled="disabledModale" :class="{'selectionne': langue === 'fr'}" title="Français" aria-label="Français" @click="modifierLangue('fr')">FR</button>
-						<button type="button" :disabled="disabledModale" :class="{'selectionne': langue === 'es'}" title="Español" aria-label="Español" @click="modifierLangue('es')">ES</button>
-						<button type="button" :disabled="disabledModale" :class="{'selectionne': langue === 'it'}" title="Italiano" aria-label="Italiano" @click="modifierLangue('it')">IT</button>
-						<button type="button" :disabled="disabledModale" :class="{'selectionne': langue === 'eu'}" title="Euskaraz" aria-label="Euskaraz" @click="modifierLangue('eu')">EU</button>
-						<button type="button" :disabled="disabledModale" :class="{'selectionne': langue === 'de'}" title="Deutsch" aria-label="Deutsch" @click="modifierLangue('de')">DE</button>
-						<button type="button" :disabled="disabledModale" :class="{'selectionne': langue === 'en'}" title="English" aria-label="English" @click="modifierLangue('en')">EN</button>
+						<button v-for="element in langues" :key="'langue_' + element" type="button" :disabled="disabledModale" :title="nomsLangues[element]" :aria-label="element.toUpperCase() + ', ' + nomsLangues[element]" :lang="element" :aria-pressed="langue === element ? 'true' : 'false'" :class="{'selectionne': langue === element}" @click="modifierLangue(element)">{{ element.toUpperCase() }}</button>
 					</div>
 				</div>
 			</div>
@@ -573,6 +568,7 @@ export default {
 			role: this.$pageContext.pageProps.role,
 			salles: this.$pageContext.pageProps.salles,
 			langues: this.$pageContext.pageProps.langues,
+			nomsLangues: { fr: 'Français', es: 'Español', it: 'Italiano', eu: 'Euskaraz', de: 'Deutsch', en: 'English' },
 			langue: this.$pageContext.pageProps.langue,
 			salle: this.$pageContext.pageProps.salle,
 			titre: this.$pageContext.pageProps.titre,
