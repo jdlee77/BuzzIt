@@ -94,7 +94,7 @@ Merci pour votre soutien ! N'hésitez pas à me contacter si vous avez des quest
 ## Remerciements et crédits
 Traduction en italien par [Paolo Mauri](https://codeberg.org/maupao)
 
-Traduction en allemand par [kate](https://translate.codeberg.org/user/kate/), [Dirk](https://translate.codeberg.org/user/Dirk/), [Alexander Weller](https://translate.codeberg.org/user/weller@kreidezeit.kiwi/) et [ThetaDev](https://translate.codeberg.org/user/ThetaDev/)
+Traduction en allemand par [kate](https://translate.codeberg.org/user/kate/), [Dirk](https://translate.codeberg.org/user/Dirk/), [Alexander Weller](https://translate.codeberg.org/user/weller@kreidezeit.kiwi/), [ThetaDev](https://translate.codeberg.org/user/ThetaDev/) et [PiegelerB](https://translate.codeberg.org/user/PiegelerB/)
 
 Traduction en espagnol par [fersdt](https://translate.codeberg.org/user/fersdt/)
 
