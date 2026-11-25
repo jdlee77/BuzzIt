@@ -8,7 +8,7 @@
 					<a id="logo" :href="hote" :title="$t('accueil')" :aria-label="$t('accueil')" />
 
 					<div id="titre">
-						<span>{{ titre }}</span>
+						<span :class="{'tronque': titreTronque}" :title="titreTronque ? texteTitre : null" @click="basculerInfobulleTitre">{{ titre }}</span>
 					</div>
 
 					<div id="parametres" v-if="avatar === ''">
@@ -22,6 +22,7 @@
 						<button type="button" :disabled="disabled" :title="$t('afficherParametres')" :aria-label="$t('afficherParametres')" @click="afficherModaleParametres"><img :src="'/avatars/' + avatar" alt=""></button>
 					</div>
 				</div>
+				<div id="infobulle-titre" aria-hidden="true" v-if="infobulleTitre" @click="infobulleTitre = false">{{ texteTitre }}</div>
 			</header>
 
 			<Transition name="fondu">
@@ -198,6 +199,9 @@ export default {
 			mobile: false,
 			modale: '',
 			modaleInformations: false,
+			titreTronque: false,
+			infobulleTitre: false,
+			texteTitre: '',
 			nomProvisoire: '',
 			avatarProvisoire: '',
 			avatars: ['avatar1.png', 'avatar2.png', 'avatar3.png', 'avatar4.png', 'avatar5.png', 'avatar6.png', 'avatar7.png', 'avatar8.png'],
@@ -387,7 +391,17 @@ export default {
 		window.addEventListener('beforeunload', this.quitterPage, false)
 		document.addEventListener('visibilitychange', this.gererVisibilite, false)
 	},
+	watch: {
+		titre () {
+			this.$nextTick(() => this.initialiserTitre())
+		}
+	},
 	beforeUnmount () {
+		this.observateurTitre?.disconnect()
+		if (this.fermerInfobulleTitre) {
+			document.removeEventListener('click', this.fermerInfobulleTitre, false)
+			document.removeEventListener('keydown', this.fermerInfobulleTitre, false)
+		}
 		clearTimeout(this.chronoAnnonce)
 		clearTimeout(this.chronoSonReponse)
 		document.removeEventListener('keydown', this.gererClavier, false)
@@ -453,6 +467,37 @@ export default {
 			this.nomProvisoire = ''
 			this.avatarProvisoire = ''
 			this.gererFocus()
+		},
+		initialiserTitre () {
+			const titre = document.querySelector('#titre span')
+			if (titre && typeof ResizeObserver !== 'undefined' && titre !== this.elementTitre) {
+				this.observateurTitre?.disconnect()
+				this.observateurTitre = new ResizeObserver(() => this.verifierTitre())
+				this.observateurTitre.observe(titre)
+				this.elementTitre = titre
+			}
+			if (!this.fermerInfobulleTitre) {
+				this.fermerInfobulleTitre = (event) => {
+					if (!this.infobulleTitre) return
+					if (event.type === 'keydown' ? event.key === 'Escape' : !event.target.closest('#titre span, #infobulle-titre')) {
+						this.infobulleTitre = false
+					}
+				}
+				document.addEventListener('click', this.fermerInfobulleTitre, false)
+				document.addEventListener('keydown', this.fermerInfobulleTitre, false)
+			}
+			this.verifierTitre()
+		},
+		verifierTitre () {
+			const titre = document.querySelector('#titre span')
+			this.texteTitre = titre ? titre.textContent.trim() : ''
+			this.titreTronque = titre ? titre.scrollWidth > titre.clientWidth + 1 : false
+			if (!this.titreTronque) {
+				this.infobulleTitre = false
+			}
+		},
+		basculerInfobulleTitre () {
+			this.infobulleTitre = this.titreTronque ? !this.infobulleTitre : false
 		},
 		modifierLangue (langue) {
 			if (this.langue !== langue) {
@@ -986,6 +1031,44 @@ export default {
 	overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+#titre span.tronque {
+	cursor: pointer;
+}
+
+#infobulle-titre {
+	position: absolute;
+	top: calc(100% + 6px);
+	left: 10px;
+	right: 10px;
+	max-width: 1004px;
+	margin: 0 auto;
+	padding: 10px 14px;
+	border-radius: 8px;
+	background: #242f3d;
+	color: #fff;
+	font-size: 16px;
+	font-weight: 400;
+	line-height: 1.4;
+	letter-spacing: 0.5px;
+	text-align: left;
+	text-transform: none;
+	white-space: normal;
+	word-break: break-word;
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+	z-index: 1001;
+	cursor: pointer;
+}
+
+#infobulle-titre:before {
+	content: '';
+	position: absolute;
+	top: -6px;
+	left: 60px;
+	border-width: 0 6px 6px;
+	border-style: solid;
+	border-color: transparent transparent #242f3d;
 }
 
 #parametres {
