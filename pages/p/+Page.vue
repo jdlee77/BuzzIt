@@ -180,7 +180,7 @@ import Message from '#root/components/message.vue'
 import Notification from '#root/components/notification.vue'
 
 export default {
-	name: 'DigibuzzerParticiper',
+	name: 'BuzzItParticiper',
 	components: {
 		ChargementPage,
 		Chargement,
@@ -291,12 +291,12 @@ export default {
 		const langueParam = params.lang
 		if (langueParam && langueParam !== '' && this.langues.includes(langueParam) === true) {
 			this.langue = langueParam
-			localStorage.setItem('digibuzzer_lang', langueParam)
+			localStorage.setItem('buzzit_lang', langueParam)
 		} else if (!langueParam && langueNav !== '' && this.langues.includes(langueNav) === true) {
 			this.langue = langueNav
 		} 
-		if (localStorage.getItem('digibuzzer_lang')) {
-			this.langue = localStorage.getItem('digibuzzer_lang')
+		if (localStorage.getItem('buzzit_lang')) {
+			this.langue = localStorage.getItem('buzzit_lang')
 		}
 		this.$i18n.locale = this.langue
 		if (this.sessionAnimateur) return
@@ -327,7 +327,7 @@ export default {
 				this.options.sonMauvaiseReponse = 'defaut'
 			}
 		}
-		if (localStorage.getItem('digibuzzer_bruitages') === 'desactives') {
+		if (localStorage.getItem('buzzit_bruitages') === 'desactives') {
 			this.audioActive = false
 		}
 		if (this.donnees.hasOwnProperty('textes')) {
@@ -510,7 +510,7 @@ export default {
 					document.getElementsByTagName('html')[0].setAttribute('lang', langue)
 					this.langue = langue
 					this.notification = this.$t('langueModifiee')
-					localStorage.setItem('digibuzzer_lang', langue)
+					localStorage.setItem('buzzit_lang', langue)
 				}).catch((err) => {
 					this.chargement = false
 					if (err.response?.data === 'non_autorise') {
@@ -804,11 +804,11 @@ export default {
 				document.querySelector('#conteneur-fx')?.focus()
 			})
 			if (this.audioActive) {
-				localStorage.setItem('digibuzzer_bruitages', 'actives')
+				localStorage.setItem('buzzit_bruitages', 'actives')
 			} else {
 				this.audio.pause()
 				this.audioBuzzer?.pause()
-				localStorage.setItem('digibuzzer_bruitages', 'desactives')
+				localStorage.setItem('buzzit_bruitages', 'desactives')
 			}
 		},
 		async initialiserVerrouVeilleAudio () {

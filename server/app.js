@@ -50,7 +50,7 @@ async function demarrerServeur () {
 	try {
 		origineAutorisee = new URL(hote).origin
 	} catch {
-		throw new Error('DOMAIN manquante ou invalide dans les variables d\'environnement (ex. : https://digibuzzer.app). Arrêt du serveur.')
+		throw new Error('DOMAIN manquante ou invalide dans les variables d\'environnement (ex. : https://buzzit.example.com). Arrêt du serveur.')
 	}
 	const hoteWs = hote.replace(/^https:\/\//, 'wss://').replace(/^http:\/\//, 'ws://')
 	const langues = ['fr', 'es', 'it', 'eu', 'de', 'en']
@@ -70,7 +70,7 @@ async function demarrerServeur () {
 		sonBonneReponse: ['defaut', 'carillon', 'fanfare', 'ding', 'victoire', 'aucun'],
 		sonMauvaiseReponse: ['defaut', 'trombone', 'buzz', 'bip', 'erreur', 'aucun']
 	}
-	let langueParDefaut = 'fr'
+	let langueParDefaut = 'en'
 	if (process.env.VITE_DEFAULT_LANGUAGE && langues.includes(process.env.VITE_DEFAULT_LANGUAGE)) {
 		langueParDefaut = process.env.VITE_DEFAULT_LANGUAGE
 	}
@@ -122,7 +122,7 @@ async function demarrerServeur () {
 	const sessionOptions = {
 		secret: process.env.SESSION_KEY || 'cle-par-defaut-dev',
 		store: redisStore,
-		name: 'digibuzzer',
+		name: 'buzzit',
 		resave: false,
 		rolling: true,
 		saveUninitialized: false,
@@ -235,7 +235,7 @@ async function demarrerServeur () {
 				'connect-src': ['\'self\'', hoteWs, hoteVite, ...(domaineUmami ? [domaineUmami] : [])],
 				'script-src': scriptSrc,
 				'media-src': ['\'self\'', 'data:'],
-				'frame-ancestors': ['\'self\'', 'https://ladigitale.dev', 'https://digipad.app', 'https://digiwall.app']
+				'frame-ancestors': ['\'self\'']
 			}
 		})
 	)

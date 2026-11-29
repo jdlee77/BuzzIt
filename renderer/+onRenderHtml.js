@@ -11,15 +11,15 @@ const locales = {
 }
 
 const render = async (pageContext) => {
-	let hote = 'https://digibuzzer.app'
-	let titre = 'Digibuzzer by La Digitale'
-	let langueParDefaut = process.env.VITE_DEFAULT_LANGUAGE || 'fr'
+	let hote = 'http://localhost:3000'
+	let titre = 'BuzzIt'
+	let langueParDefaut = process.env.VITE_DEFAULT_LANGUAGE || 'en'
 	if (!locales.hasOwnProperty(langueParDefaut)) {
-		langueParDefaut = 'fr'
+		langueParDefaut = 'en'
 	}
 	let langue = langueParDefaut
 	if (pageContext && pageContext.hasOwnProperty('pageProps') && pageContext.pageProps.hasOwnProperty('titre')) {
-		titre = pageContext.pageProps.titre + ' - Digibuzzer by La Digitale'
+		titre = pageContext.pageProps.titre + ' - BuzzIt'
 	}
 	if (pageContext && pageContext.hasOwnProperty('pageProps') && pageContext.pageProps.hasOwnProperty('hote')) {
 		hote = pageContext.pageProps.hote
@@ -50,7 +50,7 @@ const render = async (pageContext) => {
 				<meta name="viewport" content="width=device-width, height=device-height, viewport-fit=cover, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0, user-scalable=yes, shrink-to-fit=no">
 				<meta name="mobile-web-app-capable" content="yes">
 				<meta name="HandheldFriendly" content="true">
-				<meta name="keywords" content="ladigitale, quiz, buzzer, education, openedtech, free software">
+				<meta name="keywords" content="quiz, buzzer, education, openedtech, free software">
 				<meta name="description" content="Une application en ligne pour créer des salles de jeu virtuelles proposée par La Digitale">
 				<meta name="robots" content="${robots}">
 				<meta name="theme-color" content="#00ced1">
@@ -58,7 +58,7 @@ const render = async (pageContext) => {
 				<meta property="og:description" content="Une application en ligne pour créer des salles de jeu virtuelles proposée par La Digitale">
 				<meta property="og:type" content="website">
 				<meta property="og:url" content="${url}">
-				<meta property="og:image" content="${hote}/img/digibuzzer.png">
+				<meta property="og:image" content="${hote}/img/buzzit.png">
 				<meta property="og:locale" content="${locale}">
 				<title>${titre}</title>
 				<link rel="icon" type="image/png" href="/img/favicon.png">
@@ -66,7 +66,7 @@ const render = async (pageContext) => {
 			</head>
 			<body>
 				<noscript>
-      				<strong>Veuillez activer Javascript dans votre navigateur pour utiliser <i>Digibuzzer</i>.</strong>
+      				<strong>Please enable JavaScript in your browser to use <i>BuzzIt</i>.</strong>
     			</noscript>
 				<div id="app"></div>
 				<script src="/js/qrcode.js"></script>

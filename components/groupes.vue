@@ -66,7 +66,7 @@
 
 <script>
 export default {
-	name: 'DigibuzzerGroupes',
+	name: 'BuzzItGroupes',
 	props: {
 		definirCouleurGroupe: Function,
 		modeGroupes: Boolean,

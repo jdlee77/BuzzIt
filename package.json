@@ -1,17 +1,19 @@
 {
-  "name": "digibuzzer",
-  "version": "0.8.7",
-  "homepage": "https://digibuzzer.app",
+  "name": "buzzit",
+  "version": "0.1.0",
+  "homepage": "https://github.com/jdlee77/buzzit",
   "repository": {
     "type": "git",
-    "url": "https://codeberg.org/ladigitale/digibuzzer.git"
+    "url": "https://github.com/jdlee77/buzzit.git"
   },
-  "author": {
-    "name": "Emmanuel ZIMMERT",
-    "email": "ez@ladigitale.dev",
-    "url": "https://ladigitale.dev"
-  },
-  "license": "GNU AGPLv3",
+  "description": "Real-time quiz buzzer rooms. A fork of Digibuzzer by La Digitale.",
+  "contributors": [
+    {
+      "name": "Emmanuel ZIMMERT (original Digibuzzer author)",
+      "url": "https://codeberg.org/ladigitale/digibuzzer"
+    }
+  ],
+  "license": "AGPL-3.0-only",
   "scripts": {
     "dev": "npm run server",
     "prod": "npm run build && npm run server:prod",

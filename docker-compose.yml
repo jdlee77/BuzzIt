@@ -47,11 +47,11 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=web
-      - traefik.http.routers.digibuzzer.rule=Host(`${TRAEFIK_HOST}`)
-      - traefik.http.routers.digibuzzer.entrypoints=websecure
-      - traefik.http.routers.digibuzzer.tls=true
-      - traefik.http.routers.digibuzzer.tls.certresolver=letsencrypt
-      - traefik.http.services.digibuzzer.loadbalancer.server.port=3000
+      - traefik.http.routers.buzzit.rule=Host(`${TRAEFIK_HOST}`)
+      - traefik.http.routers.buzzit.entrypoints=websecure
+      - traefik.http.routers.buzzit.tls=true
+      - traefik.http.routers.buzzit.tls.certresolver=letsencrypt
+      - traefik.http.services.buzzit.loadbalancer.server.port=3000
 
   redis:
     image: redis:7-alpine

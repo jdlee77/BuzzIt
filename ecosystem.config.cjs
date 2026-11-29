@@ -1,6 +1,6 @@
 module.exports = {
 	apps: [{
-    	name: 'Digibuzzer',
+    	name: 'BuzzIt',
     	script: './server/app.js',
 		autorestart: true,
 		max_restarts: 10,

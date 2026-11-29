@@ -4,7 +4,7 @@
 
 <script>
 export default {
-	name: 'DigibuzzerNotification',
+	name: 'BuzzItNotification',
 	props: {
 		notification: String
 	},

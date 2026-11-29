@@ -27,7 +27,7 @@
 
 <script>
 export default {
-	name: 'DigibuzzerChargement',
+	name: 'BuzzItChargement',
 	props: {
 		chargement: {
 			type: Boolean,

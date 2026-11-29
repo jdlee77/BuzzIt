@@ -22,9 +22,9 @@ const createPageApp = (pageContext) => {
 		}
 	}
 
-	let langueParDefaut = import.meta.env.VITE_DEFAULT_LANGUAGE || 'fr'
+	let langueParDefaut = import.meta.env.VITE_DEFAULT_LANGUAGE || 'en'
 	if (!messages.hasOwnProperty(langueParDefaut)) {
-		langueParDefaut = 'fr'
+		langueParDefaut = 'en'
 	}
 	let langue = pageProps.langue || langueParDefaut
 	if (!messages.hasOwnProperty(langue)) {
@@ -32,7 +32,7 @@ const createPageApp = (pageContext) => {
 	}
 	const i18n = createI18n({
 		locale: langue,
-		fallbackLocale: 'fr',
+		fallbackLocale: 'en',
 		warnHtmlInMessage: 'off',
 		messages
 	})
