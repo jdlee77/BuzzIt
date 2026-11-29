@@ -1,6 +1,6 @@
 <template>
 	<div id="page">
-		<div id="accueil" :inert="hub" :style="{'background-image': 'url(/img/fond.png)'}">
+		<div id="accueil" :inert="hub" :style="{'background-image': 'url(img/fond.png)'}">
 			<a href="#contenu" class="lien-evitement" @click.prevent="allerAuContenu">{{ $t('allerAuContenu') }}</a>
 			<ul id="langues" :aria-label="$t('langue')">
 				<li v-for="element in langues" :key="'langue_' + element">
@@ -66,7 +66,6 @@
 </template>
 
 <script>
-import axios from 'axios'
 import ChargementPage from '#root/components/chargement-page.vue'
 import Chargement from '#root/components/chargement.vue'
 import Message from '#root/components/message.vue'
@@ -154,10 +153,10 @@ export default {
 		creer () {
 			if (this.titre !== '') {
 				this.chargementModale = true
-				axios.post(this.hote + '/api/creer-salle', {
+				this.$api.post('creer-salle', {
 					titre: this.titre
 				}).then((reponse) => {
-					window.location.href = '/c/' + reponse.data.salle
+					window.location.hash = '/c/' + reponse.data.salle
 				}).catch(() => {
 					this.chargementModale = false
 					this.fermerModaleCreer()
@@ -170,7 +169,7 @@ export default {
 		modifierLangue (langue) {
 			if (this.langue !== langue) {
 				this.chargement = true
-				axios.post(this.hote + '/api/modifier-langue', {
+				this.$api.post('modifier-langue', {
 					langue: langue
 				}).then(() => {
 					this.chargement = false

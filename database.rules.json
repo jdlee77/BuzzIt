@@ -1,0 +1,80 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "salles": {
+      "$salle": {
+        ".write": "auth != null && $salle.matches(/^[0-9a-f]{16}$/) && ((!data.child('proprietaire').exists() && newData.child('proprietaire').val() === auth.uid) || data.child('proprietaire').val() === auth.uid)",
+        ".validate": "newData.hasChildren(['proprietaire', 'titre', 'statut', 'donnees'])",
+        "proprietaire": {
+          ".read": "auth != null",
+          ".validate": "newData.isString() && (!data.exists() || newData.val() === data.val())"
+        },
+        "titre": {
+          ".read": "auth != null",
+          ".validate": "newData.isString() && newData.val().length <= 300"
+        },
+        "statut": {
+          ".read": "auth != null",
+          ".validate": "newData.isString() && (newData.val() === '' || newData.val() === 'ouvert' || newData.val() === 'ferme')"
+        },
+        "date": {
+          ".read": "auth != null",
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "donnees": {
+          ".read": "auth != null",
+          ".validate": "newData.isString() && newData.val().length <= 2000000"
+        },
+        "prive": {
+          ".read": "auth != null && data.parent().child('proprietaire').val() === auth.uid",
+          ".validate": "newData.isString() && newData.val().length <= 5000000"
+        },
+        "textesJoueurs": {
+          "$uid": {
+            ".read": "auth != null && (auth.uid === $uid || root.child('salles').child($salle).child('proprietaire').val() === auth.uid)",
+            ".validate": "newData.isString() && newData.val().length <= 1000000"
+          }
+        },
+        "presence": {
+          ".read": "auth != null",
+          "$uid": {
+            "$connexion": {
+              ".write": "auth != null && auth.uid === $uid && root.child('salles').child($salle).child('proprietaire').exists()",
+              ".validate": "newData.hasChildren(['nom', 'avatar', 't'])",
+              "nom": { ".validate": "newData.isString() && newData.val().length <= 100" },
+              "avatar": { ".validate": "newData.isString() && newData.val().length <= 30000" },
+              "t": { ".validate": "newData.isNumber()" },
+              "$autre": { ".validate": false }
+            }
+          }
+        },
+        "evenements": {
+          ".read": "auth != null",
+          "$id": {
+            ".write": "auth != null && !data.exists() && newData.child('de').val() === auth.uid && root.child('salles').child($salle).child('proprietaire').exists() && (newData.child('type').val() === 'informations' || root.child('salles').child($salle).child('proprietaire').val() === auth.uid)",
+            ".validate": "newData.hasChildren(['type', 'args', 'de', 't'])",
+            "type": { ".validate": "newData.isString() && newData.val().length <= 40" },
+            "args": { ".validate": "newData.isString() && newData.val().length <= 70000" },
+            "de": { ".validate": "newData.isString()" },
+            "exclure": { ".validate": "newData.isBoolean()" },
+            "t": { ".validate": "newData.isNumber()" },
+            "$autre": { ".validate": false }
+          }
+        },
+        "animateur": {
+          ".read": "auth != null && root.child('salles').child($salle).child('proprietaire').val() === auth.uid",
+          "$id": {
+            ".write": "auth != null && !data.exists() && newData.child('de').val() === auth.uid && root.child('salles').child($salle).child('proprietaire').exists()",
+            ".validate": "newData.hasChildren(['type', 'args', 'de', 't'])",
+            "type": { ".validate": "newData.val() === 'reponse' || newData.val() === 'texte'" },
+            "args": { ".validate": "newData.isString() && newData.val().length <= 6000" },
+            "de": { ".validate": "newData.isString()" },
+            "t": { ".validate": "newData.isNumber()" },
+            "$autre": { ".validate": false }
+          }
+        }
+      }
+    }
+  }
+}

@@ -34,7 +34,7 @@
 					</div>
 					<ul class="membres" v-if="groupe.membres.length > 0">
 						<li class="membre" :class="{'deconnecte': !verifierConnexion(membre)}" v-for="membre in groupe.membres" :key="groupe.identifiant + '_' + membre">
-							<span class="avatar"><img :src="'/avatars/' + definirInfosParticipant(membre).avatar" alt="" v-if="definirInfosParticipant(membre).avatar !== ''"></span>
+							<span class="avatar"><img :src="$urlAvatar(definirInfosParticipant(membre).avatar)" alt="" v-if="definirInfosParticipant(membre).avatar !== ''"></span>
 							<span class="nom">{{ definirInfosParticipant(membre).nom }}</span>
 							<select :value="groupe.identifiant" :aria-label="$t('groupeDe', { nom: definirInfosParticipant(membre).nom })" :disabled="disabled" @change="deplacerParticipant(membre, $event.target.value)">
 								<option value="">{{ $t('nonAffecte') }}</option>
@@ -51,7 +51,7 @@
 				<h4>{{ $t('participantsNonAffectes') }}</h4>
 				<ul class="membres">
 					<li class="membre" v-for="participant in participantsNonAffectes" :key="'non_affecte_' + participant.identifiant">
-						<span class="avatar"><img :src="'/avatars/' + participant.avatar" alt=""></span>
+						<span class="avatar"><img :src="$urlAvatar(participant.avatar)" alt=""></span>
 						<span class="nom">{{ participant.nom }}</span>
 						<select value="" :aria-label="$t('groupeDe', { nom: participant.nom })" :disabled="disabled || groupes.length === 0" @change="deplacerParticipant(participant.identifiant, $event.target.value)">
 							<option value="">{{ $t('nonAffecte') }}</option>

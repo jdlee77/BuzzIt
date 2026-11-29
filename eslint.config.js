@@ -39,7 +39,7 @@ export default [
 		}
 	},
 	{
-		files: ['*.config.{js,mjs,cjs}', 'server/**/*.js', 'renderer/+onRenderHtml.js'],
+		files: ['*.config.{js,mjs,cjs}', 'tests/**/*.cjs'],
 		languageOptions: {
 			globals: {
 				...globals.node
