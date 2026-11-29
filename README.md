@@ -10,7 +10,7 @@ BuzzIt is released under the GNU AGPLv3, like Digibuzzer (see `LICENSE`). If you
 
 Exceptions carried over from Digibuzzer:
 
-- The Roboto Slab and Material Icons fonts are under the Apache License 2.0, and the Mona Sans Expanded font is under the SIL Open Font License 1.1.
+- The Material Icons font is under the Apache License 2.0, and the Geist font is under the SIL Open Font License 1.1 (`public/fonts/Geist-OFL.txt`).
 - The buzzer sounds (`public/fx/buzzer-*.mp3`), the alternative correct-answer sounds (`public/fx/vrai-*.mp3`) and wrong-answer sounds (`public/fx/faux-*.mp3`), except `vrai-defaut.mp3` and `faux-defaut.mp3`, were synthesized for Digibuzzer with FFmpeg's `aevalsrc` filter and are under the same license as the app.
 
 ## How it works

@@ -230,7 +230,7 @@ export default {
 }
 
 #section-groupes .bouton-radio:has(input:focus-visible) .coche {
-	outline: 2px solid #ed5b00;
+	outline: 3px solid var(--amber);
 	outline-offset: 2px;
 }
 
@@ -240,16 +240,18 @@ export default {
 	left: 0;
 	height: 22px;
 	width: 22px;
-	background-color: #eee;
+	background-color: var(--raised);
+	border: 1px solid var(--edge);
 	border-radius: 50%;
 }
 
 #section-groupes .bouton-radio:hover input ~ .coche {
-	background-color: #ccc;
+	background-color: var(--edge);
 }
 
 #section-groupes .bouton-radio input:checked ~ .coche {
-	background-color: #00ced1;
+	background-color: var(--green);
+	border-color: var(--green);
 }
 
 #section-groupes .bouton-radio input:checked ~ .coche:after {
@@ -260,7 +262,7 @@ export default {
 	width: 10px;
 	height: 10px;
 	border-radius: 50%;
-	background: #fff;
+	background: var(--panel);
 }
 
 #section-groupes .actions-groupes {
@@ -285,16 +287,19 @@ export default {
 	display: inline-flex;
 	align-items: center;
 	gap: 5px;
-	font-weight: 700;
+	font-weight: 500;
 	font-size: 14px;
-	text-transform: uppercase;
 	height: 36px;
-	padding: 0 15px;
+	padding: 0 14px;
 	cursor: pointer;
-	color: #001d1d;
-	background: #00ced1;
-	border-radius: 5px;
-	letter-spacing: 1px;
+	color: var(--text);
+	background: var(--raised);
+	border: 1px solid var(--line-strong);
+	border-radius: 8px;
+}
+
+#section-groupes .bouton:hover:not(:disabled) {
+	background: var(--raised-hover);
 }
 
 #section-groupes .bouton i {
@@ -313,7 +318,7 @@ export default {
 }
 
 #section-groupes .groupe {
-	border: 1px solid #ddd;
+	border: 1px solid var(--line-strong);
 	border-radius: 7px;
 	padding: 10px;
 }
@@ -333,7 +338,7 @@ export default {
 	width: 36px;
 	height: 36px;
 	border-radius: 50%;
-	color: #fff;
+	color: var(--text);
 }
 
 #section-groupes .icone-groupe i {
@@ -363,7 +368,7 @@ export default {
 	align-items: center;
 	gap: 10px;
 	padding: 5px 0;
-	border-top: 1px solid #eee;
+	border-top: 1px solid var(--line);
 }
 
 #section-groupes .membres .membre.deconnecte {
@@ -394,10 +399,10 @@ export default {
 #section-groupes select {
 	max-width: 45%;
 	font-size: 14px;
-	border: 1px solid #ddd;
+	border: 1px solid var(--line-strong);
 	border-radius: 4px;
 	padding: 4px 30px 4px 8px;
-	background: #fff url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" height="14" viewBox="0 0 29 14" width="29"><path fill="%23000000" d="M9.37727 3.625l5.08154 6.93523L19.54036 3.625" /></svg>') center right no-repeat;
+	background: var(--panel) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" height="14" viewBox="0 0 29 14" width="29"><path fill="%23f3f3f4" d="M9.37727 3.625l5.08154 6.93523L19.54036 3.625" /></svg>') center right no-repeat;
 	cursor: pointer;
 }
 
@@ -408,6 +413,6 @@ export default {
 #section-groupes .groupe .vide {
 	display: block;
 	font-size: 15px;
-	color: #555;
+	color: var(--muted);
 }
 </style>

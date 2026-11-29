@@ -1,6 +1,6 @@
 <template>
 	<div id="page">
-		<div id="accueil" :inert="hub" :style="{'background-image': 'url(img/fond.png)'}">
+		<div id="accueil" :inert="hub">
 			<a href="#contenu" class="lien-evitement" @click.prevent="allerAuContenu">{{ $t('allerAuContenu') }}</a>
 			<ul id="langues" :aria-label="$t('langue')">
 				<li v-for="element in langues" :key="'langue_' + element">
@@ -8,14 +8,21 @@
 				</li>
 			</ul>
 			<div id="conteneur">
-				<div id="contenu" tabindex="-1">
-					<h1>
-						<span>BuzzIt</span>
-					</h1>
-					<div>
-						<p v-html="$t('slogan')" />
+				<div id="hero">
+					<div id="contenu" tabindex="-1">
+						<h1>BuzzIt</h1>
+						<p class="slogan" v-html="$t('slogan')" />
 						<div id="actions">
-							<button type="button" class="bouton" :disabled="disabled" @click="ouvrirModaleCreer">{{ $t('creerSalleJeu') }}</button>
+							<button type="button" class="bouton bouton--principal" :disabled="disabled" @click="ouvrirModaleCreer">{{ $t('creerSalleJeu') }}</button>
+							<a class="bouton" href="https://jdlee77.github.io/">{{ $t('plusDeProjets') }}</a>
+						</div>
+					</div>
+					<!-- The app's arcade buzzer, as the picture beside the headline. -->
+					<div id="illustration" aria-hidden="true">
+						<div class="boitier">
+							<div class="socle">
+								<div class="dome" />
+							</div>
 						</div>
 					</div>
 				</div>
@@ -24,9 +31,10 @@
 						<li><a :href="mentionsLegales" target="_blank" rel="noreferrer">{{ $t('mentionsLegales') }}<span class="lecteur-ecran"> ({{ $t('nouvelOnglet') }})</span></a></li>
 					</ul>
 					<ul>
-						<li>{{ new Date().getFullYear() }}<span aria-hidden="true"> - </span></li>
-						<li><a href="https://codeberg.org/ladigitale/digibuzzer" target="_blank" rel="noreferrer">Based on Digibuzzer by La Digitale<span class="lecteur-ecran"> ({{ $t('nouvelOnglet') }})</span></a><span aria-hidden="true"> - </span></li>
-						<li><a href="https://github.com/jdlee77/buzzit" target="_blank" rel="noreferrer">{{ $t('codeSource') }}<span class="lecteur-ecran"> ({{ $t('nouvelOnglet') }})</span></a><span aria-hidden="true"> - </span></li>
+						<li>{{ new Date().getFullYear() }}</li>
+						<li><a href="https://jdlee77.github.io/">Jon Lee</a></li>
+						<li><a href="https://codeberg.org/ladigitale/digibuzzer" target="_blank" rel="noreferrer">Based on Digibuzzer by La Digitale<span class="lecteur-ecran"> ({{ $t('nouvelOnglet') }})</span></a></li>
+						<li><a href="https://github.com/jdlee77/buzzit" target="_blank" rel="noreferrer">{{ $t('codeSource') }}<span class="lecteur-ecran"> ({{ $t('nouvelOnglet') }})</span></a></li>
 						<li><a href="https://github.com/jdlee77/buzzit/releases" target="_blank" rel="noreferrer">v{{ version }}<span class="lecteur-ecran"> ({{ $t('nouvelOnglet') }})</span></a></li>
 					</ul>
 				</footer>
@@ -267,198 +275,197 @@ export default {
 #accueil {
 	width: 100%;
 	height: 100%;
-}
-
-#accueil {
-	background-size: cover;
-	background-position: center;
-	background-repeat: no-repeat;
+	background: var(--bg);
 }
 
 #langues {
 	list-style: none;
 	position: fixed;
 	display: flex;
-	top: 1rem;
-	right: 1rem;
+	gap: 4px;
+	top: 16px;
+	right: 16px;
 	z-index: 10;
 }
 
 #langues button {
-    display: flex;
-    justify-content: center;
-	align-items: center;
-	font-size: 1.4rem;
-    width: 3rem;
-    height: 3rem;
-    border-radius: 50%;
-    border: 1px solid #ddd;
-	background: #fff;
-    margin-right: 1rem;
+	width: 40px;
+	height: 32px;
+	padding: 0;
+	border: 1px solid transparent;
+	border-radius: 8px;
+	background: none;
+	color: var(--muted);
+	font-size: 13px;
 	cursor: pointer;
 }
 
-#langues button.selectionne {
-    background: #242f3d;
-    color: #fff;
-    border: 1px solid #222;
-    cursor: default;
+#langues button:hover {
+	color: var(--text);
 }
 
-#langues li:last-child button {
-    margin-right: 0;
+#langues button.selectionne {
+	background: var(--raised);
+	border-color: var(--line-strong);
+	color: var(--text);
+	cursor: default;
 }
 
 #conteneur {
 	position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    width: 100%;
-    height: 100%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-	flex-wrap: wrap;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
 	overflow: auto;
 }
 
+#hero {
+	flex: 1;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 48px;
+	width: min(1200px, 100% - 32px);
+	margin: 0 auto;
+	padding: 96px 0 64px;
+}
+
 #contenu {
-	max-width: 76em;
-	text-align: center;
-	padding: 12em 1em 6em;
-	margin: auto;
+	padding: 0 8px;
 }
 
-#conteneur h1 {
-    font-family: 'Mona Sans Expanded', sans-serif;
-    font-size: 3em;
-    margin-bottom: 0.85em;
-    line-height: 1.4;
+h1 {
+	font-size: clamp(56px, 11vw, 112px);
+	font-weight: 560;
+	line-height: 1;
+	letter-spacing: -0.045em;
 }
 
-#conteneur p {
-    font-size: 1.25em;
-    line-height: 1.4;
-    margin-bottom: 1.5em;
+.slogan {
+	max-width: 32ch;
+	margin-top: 20px;
+	color: var(--muted);
+	font-size: clamp(18px, 2.2vw, 22px);
+	line-height: 1.5;
+}
+
+.slogan :deep(strong) {
+	color: var(--text);
+	font-weight: 500;
 }
 
 #actions {
 	display: flex;
-	justify-content: center;
 	flex-wrap: wrap;
+	gap: 10px;
+	margin-top: 28px;
 }
 
 #actions .bouton {
-	display: inline-block;
-	width: auto;
-	max-width: 280px;
-    line-height: 1;
-    font-size: 1em;
-    font-weight: 700;
-    text-transform: uppercase;
-	padding: 1em 1.5em;
-    border: 2px solid #00ced1;
-	border-radius: 2em;
-    background: #46fbff;
-    cursor: pointer;
-    transition: all ease-in 0.1s;
+	display: inline-flex;
+	align-items: center;
+	height: 44px;
+	padding: 0 18px;
+	border: 1px solid var(--line-strong);
+	border-radius: 8px;
+	background: var(--raised);
+	color: var(--text);
+	font-size: 15px;
+	font-weight: 500;
+	cursor: pointer;
+	transition: background-color 0.1s ease-in;
 }
 
 #actions .bouton:hover {
-	text-shadow: 1px 1px 1px rgba(0, 0, 0, 0.2);
+	background: var(--raised-hover);
+}
+
+#actions .bouton--principal {
+	border-color: var(--text);
+	background: var(--text);
+	color: var(--bg);
+}
+
+#actions .bouton--principal:hover {
 	background: #fff;
 }
 
-#credits {
-	width: 100%;
-	margin: 0 auto 0.75em;
+/* The arcade buzzer, drawn like the one on the player page. */
+#illustration {
+	--taille: clamp(220px, 30vw, 380px);
+	padding: 24px;
 }
 
-#credits ul,
-#credits p {
-    font-size: 1em;
-    line-height: 1.2;
-    margin-bottom: 1em;
-	text-align: center;
-}
-
-#credits ul:not(:last-child) {
-    list-style: none;
-}
-
-#credits ul:not(:last-child) li {
-    display: inline;
-}
-
-#credits ul:last-child {
-	list-style: none;
+#illustration .boitier {
 	display: flex;
 	justify-content: center;
 	align-items: center;
-	flex-wrap: wrap;
+	width: var(--taille);
+	height: var(--taille);
+	border-radius: 50%;
+	background: #252525;
+	box-shadow: inset 0 2px 0 #585858, 0 0 0 1px var(--line), 0 30px 60px rgb(0 0 0 / 0.6);
 }
 
-#credits ul:last-child li {
+#illustration .socle {
 	display: flex;
+	justify-content: center;
 	align-items: center;
+	width: 86%;
+	height: 86%;
+	border-radius: 50%;
+	background: #151515;
+	box-shadow: 1px 1px 0 #5d5d5d;
 }
 
-#credits ul:last-child a {
-	margin: 0 5px;
+#illustration .dome {
+	width: 92%;
+	height: 92%;
+	margin-top: -4%;
+	border-radius: 50%;
+	background-image: linear-gradient(to top, #ff2d55 0%, red 57%);
+	box-shadow: inset 0 2px 0 #a8a8a8, 0 4px 0 #2a2a2a, 0 8px 0 #2a2a2a, 0 10px 0 #2a2a2a, 10px 20px 10px #000;
 }
 
-#credits ul:last-child > li:first-child > span {
-	margin-left: 5px;
+@media (prefers-reduced-motion: no-preference) {
+	#illustration .dome {
+		animation: pression 4s ease-in-out infinite;
+	}
 }
 
-#credits ul:last-child a.doc,
-#credits .hub {
-	display: inline-flex;
-	font-size: 0;
-	line-height: 0;
+@keyframes pression {
+	0%, 86%, 100% { transform: translateY(0); box-shadow: inset 0 2px 0 #a8a8a8, 0 4px 0 #2a2a2a, 0 8px 0 #2a2a2a, 0 10px 0 #2a2a2a, 10px 20px 10px #000; }
+	90%, 94% { transform: translateY(8px); box-shadow: inset 0 2px 0 #a8a8a8, 0 2px 0 #2a2a2a, 0 0 40px rgb(255 45 85 / 0.45); }
 }
 
-#credits ul:last-child a.doc {
-	margin: 0 3px;
+#credits {
+	width: min(1200px, 100% - 32px);
+	margin: 0 auto;
+	padding: 20px 8px 24px;
+	border-top: 1px solid var(--line);
+	color: var(--muted);
+	font-size: 14px;
 }
 
-#credits .hub {
-	margin-left: 3px;
-	cursor: pointer;
+#credits ul {
+	list-style: none;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 18px;
 }
 
-#hub {
-	position: fixed;
-	visibility: hidden;
-	opacity: 0;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-	z-index: -1;
+#credits ul + ul {
+	margin-top: 8px;
 }
 
-#hub.ouvert {
-	visibility: visible;
-	opacity: 1;
-    animation: fonduEntrant linear 0.1s;
-	z-index: 100000;
+#credits a {
+	color: var(--muted);
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
 }
 
-#hub iframe {
-	width: 100%;
-    height: 100%;
-}
-
-#hub button {
-	font-size: 0;
-	color: #fff;
-	position: absolute;
-	top: 15px;
-	right: 15px;
-	cursor: pointer;
+#credits a:hover {
+	color: var(--text);
 }
 
 .modale p.connexion {
@@ -474,107 +481,18 @@ export default {
 	margin-bottom: 0;
 }
 
-@media screen and (max-width: 359px) {
-	#contenu {
-		padding: 4em 1em 2em;
+@media screen and (max-width: 799px) {
+	#hero {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 16px;
+		padding: 80px 0 40px;
 	}
 
-	#actions .bouton {
-		font-size: 0.75em!important;
-	}
-}
-
-@media screen and (min-width: 360px) and (max-width: 599px) {
-	#contenu {
-		padding: 5em 1em 2.5em;
-	}
-}
-
-@media screen and (max-width: 399px) {
-	#conteneur h1 span {
-		display: block;
-	}
-}
-
-@media screen and (max-width: 599px) {
-	#conteneur h1 {
-		font-size: 2em;
-		margin-bottom: 1em;
-	}
-
-	#conteneur p {
-		font-size: 1em;
-		margin-bottom: 1.2em;
-	}
-
-	#actions .bouton {
-		font-size: 0.85em;
-	}
-
-	#credits ul,
-	#credits p {
-		font-size: 0.85em;
-	}
-
-	#hub button {
-		top: 5px;
-		right: 5px;
-	}
-
-	#hub button svg {
-		width: 24px;
-		height: 24px;
-	}
-}
-
-@media screen and (max-width: 599px) and (orientation: landscape) {
-	#contenu {
-		padding: 2em 1em 1.5em!important;
-	}
-}
-
-@media screen and (min-width: 600px) and (max-width: 820px) and (orientation: landscape) {
-	#contenu {
-		padding: 3em 1em 1.5em!important;
-	}
-}
-
-@media screen and (max-width: 820px) and (orientation: landscape) {
-	#conteneur p {
-		font-size: 1em!important;
-	}
-
-	#credits ul,
-	#credits p {
-		font-size: 0.85em!important;
-		margin-bottom: 0.85em!important;
-	}
-}
-
-@media screen and (max-width: 1023px) and (orientation: landscape) {
-	#contenu {
-		padding: 7em 1em 3.5em;
-	}
-}
-
-@media screen and (max-width: 850px) and (max-height: 500px) {
-	#conteneur h1 {
-		font-size: 2em;
-		margin-bottom: 1em;
-	}
-
-	#conteneur p {
-		font-size: 1em;
-		margin-bottom: 1.2em;
-	}
-
-	#credits ul,
-	#credits p {
-		font-size: 0.85em;
-	}
-
-	#actions .bouton {
-		font-size: 0.85em!important;
+	#illustration {
+		--taille: 200px;
+		justify-self: center;
+		order: -1;
+		padding: 0;
 	}
 }
 </style>
