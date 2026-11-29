@@ -309,7 +309,7 @@
 					<button type="button" class="bouton icone active" :disabled="disabled" :title="$t('desactiverClassementParScore')" :aria-label="$t('desactiverClassementParScore')" @click="classer" v-if="classement"><i class="material-icons" aria-hidden="true">equalizer</i></button>
 					<button type="button" class="bouton icone" :disabled="disabled" :title="$t('classerParScore')" :aria-label="$t('classerParScore')" @click="classer" v-else><i class="material-icons" aria-hidden="true">equalizer</i></button>
 					<button type="button" class="bouton" :disabled="disabled" @click="modifierIndexQuestion">{{ $t('nouvelleQuestion') }}</button>
-					<button type="button" class="bouton" :disabled="disabled" @click="afficherModaleConfirmation">{{ $t('fermer') }}</button>
+					<button type="button" class="bouton secondaire" :disabled="disabled" @click="afficherModaleConfirmation">{{ $t('fermer') }}</button>
 				</div>
 			</footer>
 		</div>
@@ -1691,9 +1691,9 @@ export default {
 	flex-wrap: wrap;
 	font-weight: 700;
 	width: 100%;
-	border: 2px solid #242f3d;
+	border: 2px solid var(--raised);
 	border-radius: 0.5em;
-	background: #e3e9f0;
+	background: var(--raised);
 	padding: 15px 20px;
 }
 
@@ -1751,10 +1751,10 @@ export default {
 #section-parametres select {
 	font-size: 16px;
 	font-weight: 400;
-	border: 1px solid #ddd;
+	border: 1px solid var(--line-strong);
 	border-radius: 4px;
 	padding: 5px 30px 5px 10px;
-	background: #fff url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" height="14" viewBox="0 0 29 14" width="29"><path fill="%23000000" d="M9.37727 3.625l5.08154 6.93523L19.54036 3.625" /></svg>') center right no-repeat;
+	background: var(--panel) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" height="14" viewBox="0 0 29 14" width="29"><path fill="%23f3f3f4" d="M9.37727 3.625l5.08154 6.93523L19.54036 3.625" /></svg>') center right no-repeat;
 	cursor: pointer;
 }
 
@@ -1799,7 +1799,7 @@ export default {
 }
 
 #section-parametres .bouton-radio:has(input:focus-visible) .coche {
-	outline: 2px solid #ed5b00;
+	outline: 3px solid var(--amber);
 	outline-offset: 2px;
 }
 
@@ -1809,16 +1809,18 @@ export default {
 	left: 0;
 	height: 22px;
 	width: 22px;
-	background-color: #eee;
+	background-color: var(--raised);
+	border: 1px solid var(--edge);
 	border-radius: 50%;
 }
 
 #section-parametres .bouton-radio:hover input ~ .coche {
-	background-color: #ccc;
+	background-color: var(--edge);
 }
 
 #section-parametres .bouton-radio input:checked ~ .coche {
-	background-color: #00ced1;
+	background-color: var(--green);
+	border-color: var(--green);
 }
 
 #section-parametres .coche:after {
@@ -1837,7 +1839,7 @@ export default {
 	width: 10px;
 	height: 10px;
 	border-radius: 50%;
-	background: #fff;
+	background: var(--panel);
 }
 
 #section-parametres input[type="number"] {
@@ -1855,13 +1857,13 @@ export default {
 .utilisateurs .utilisateur {
 	position: relative;
 	padding: 10px;
-	border: 1px solid #ddd;
+	border: 1px solid var(--line-strong);
 	border-radius: 7px;
 	margin-bottom: 20px;
 }
 
 .utilisateurs .utilisateur.desactive {
-	background: #eee;
+	background: var(--line);
 }
 
 .utilisateurs .utilisateur .affecter-groupe {
@@ -1869,10 +1871,10 @@ export default {
 	width: 100%;
 	margin-top: 10px;
 	font-size: 14px;
-	border: 1px solid #ddd;
+	border: 1px solid var(--line-strong);
 	border-radius: 4px;
 	padding: 4px 30px 4px 8px;
-	background: #fff url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" height="14" viewBox="0 0 29 14" width="29"><path fill="%23000000" d="M9.37727 3.625l5.08154 6.93523L19.54036 3.625" /></svg>') center right no-repeat;
+	background: var(--panel) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" height="14" viewBox="0 0 29 14" width="29"><path fill="%23f3f3f4" d="M9.37727 3.625l5.08154 6.93523L19.54036 3.625" /></svg>') center right no-repeat;
 	cursor: pointer;
 }
 
@@ -1903,7 +1905,7 @@ export default {
 	width: 40px;
 	height: 40px;
 	border-radius: 50%;
-	color: #fff;
+	color: var(--text);
 }
 
 .icone-groupe i {
@@ -1914,11 +1916,11 @@ export default {
 	flex-shrink: 0;
 	margin-left: auto;
 	line-height: 1;
-	color: #001d1d;
+	color: var(--text);
 	font-size: 24px;
 	padding: 3px 1rem;
-	background: #fff;
-	border: 1px solid #ddd;
+	background: var(--panel);
+	border: 1px solid var(--line-strong);
 	border-radius: 4px;
 	cursor: pointer;
 	opacity: 0;
@@ -1946,7 +1948,7 @@ export default {
 	display: block;
 	text-align: left;
 	font-size: 16px;
-	color: #555;
+	color: var(--muted);
 }
 
 .utilisateurs .utilisateur.groupe .membre {
@@ -1955,14 +1957,14 @@ export default {
 	gap: 8px;
 	max-width: 100%;
 	padding: 3px;
-	background: #f5f5f5;
-	border: 1px solid #ddd;
+	background: var(--raised);
+	border: 1px solid var(--line-strong);
 	border-radius: 2em;
 	font-size: 16px;
 }
 
 .utilisateurs .utilisateur.groupe.desactive .membre {
-	background: #fff;
+	background: var(--panel);
 }
 
 .utilisateurs .utilisateur.groupe span.avatar-membre {
@@ -1971,7 +1973,7 @@ export default {
 	height: 24px;
 	border-radius: 50%;
 	overflow: hidden;
-	background: #dde3e7;
+	background: var(--raised);
 }
 
 .utilisateurs .utilisateur.groupe .avatar-membre img {
@@ -2022,7 +2024,7 @@ export default {
 	position: relative;
 	padding-top: 10px;
 	margin-top: 10px;
-	border-top: 1px solid #ddd;
+	border-top: 1px solid var(--line-strong);
 	font-weight: 700;
 	font-size: 18px;
 	cursor: pointer;
@@ -2033,11 +2035,11 @@ export default {
 	top: 8px;
 	right: 0;
 	line-height: 1;
-	color: #001d1d;
+	color: var(--text);
 	font-size: 24px;
 	padding: 3px 1rem;
-	background: #fff;
-	border: 1px solid #ddd;
+	background: var(--panel);
+	border: 1px solid var(--line-strong);
 	border-radius: 4px;
 	opacity: 0;
 }
@@ -2054,7 +2056,7 @@ export default {
 	top: 5px;
 	right: 5px;
 	line-height: 1;
-	color: #8a8a8a;
+	color: var(--muted);
 	font-size: 24px;
 	cursor: pointer;
 	opacity: 0;
@@ -2084,7 +2086,7 @@ h3.bannis {
 
 .afficher-bannis {
 	font-size: 24px;
-	color: #5b5b5b;
+	color: var(--muted);
 	line-height: 1;
 	margin-left: 10px;
 	cursor: pointer;
@@ -2111,15 +2113,15 @@ h3.bannis {
     width: 40px;
     height: 40px;
     border-radius: 50%;
-    border: 1px solid #ddd;
+    border: 1px solid var(--line-strong);
     margin-right: 10px;
 	cursor: pointer;
 }
 
 #modale-langues .contenu button.selectionne {
-    background: #242f3d;
-    color: #fff;
-    border: 1px solid #222;
+    background: var(--raised);
+    color: var(--text);
+    border: 1px solid var(--line-strong);
     cursor: default;
 }
 
@@ -2152,7 +2154,7 @@ h3.bannis {
 	font-size: 17px;
 	margin-top: -10px;
 	margin-bottom: 20px;
-	color: #555;
+	color: var(--muted);
 }
 
 #modale-utilisateur .nom-groupe .icone-groupe {
@@ -2177,7 +2179,7 @@ h3.bannis {
 	display: block;
 	padding: 10px 15px;
 	border-radius: 4px;
-	border: 1px solid #ddd;
+	border: 1px solid var(--line-strong);
 	white-space: pre-line;
 	max-height: 70px;
 	overflow: auto;
@@ -2188,12 +2190,13 @@ h3.bannis {
 }
 
 #modale-utilisateur .bouton:first-child {
-	color: #fff;
-	background: #777;
+	color: var(--text);
+	background: var(--raised);
+	border-color: var(--line-strong);
 }
 
 #modale-utilisateur .bouton:first-child:hover {
-	background: #555;
+	background: var(--raised-hover);
 }
 
 #modale-question {

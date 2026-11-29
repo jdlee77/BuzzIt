@@ -1,18 +1,35 @@
+/* Theme after jdlee77.github.io: near-black and flat, Geist type, green for live, amber focus. */
 @font-face {
-	font-family: 'Mona Sans Expanded';
-	src: url('/fonts/MonaSansExpanded-Black.woff2') format('woff2');
-	font-weight: 900;
+	font-family: Geist;
+	font-weight: 400 600;
 	font-display: swap;
+	src: url('/fonts/geist-latin.woff2') format('woff2');
+	unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 @font-face {
-	font-family: 'Roboto Slab';
-	font-style: normal;
-	font-weight: 500;
+	font-family: Geist;
+	font-weight: 400 600;
 	font-display: swap;
-	src: local('Roboto Slab Medium'), local('Roboto-Slab-Medium'), url('/fonts/Roboto-Slab-Medium.woff2') format('woff2');
+	src: url('/fonts/geist-latin-ext.woff2') format('woff2');
+	unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
+:root {
+	color-scheme: dark;
+	--bg: #0e0f11;
+	--panel: #131416;
+	--raised: #1b1d21;
+	--raised-hover: #23262b;
+	--line: #1f2125;
+	--line-strong: #3a3d43;
+	--edge: #666a72;
+	--text: #f3f3f4;
+	--muted: #8a8e96;
+	--green: #52f29a;
+	--amber: #ffc94d;
+	--font: Geist, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
 
 @font-face {
     font-family: 'Material Icons';
@@ -63,10 +80,11 @@ html {
 }
 
 body {
-	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+	font-family: var(--font);
     font-size: 16px;
 	font-weight: 400;
-	color: #001d1d;
+	color: var(--text);
+	background: var(--bg);
     line-height: 1.5;
 	height: 100%;
 	width: 100%;
@@ -78,8 +96,8 @@ body {
 
 *:focus,
 button[type="button"]:focus {
-	outline: 2px solid #ed5b00;
-  	outline-offset: 1px;
+	outline: 3px solid var(--amber);
+  	outline-offset: 3px;
 }
 
 [tabIndex="-1"],
@@ -90,8 +108,8 @@ button:disabled:focus {
 
 [role="menuitem"][tabIndex="-1"]:focus,
 button[type="button"][role="menuitem"][tabIndex="-1"]:focus {
-	outline: 2px solid #ed5b00;
-  	outline-offset: 1px;
+	outline: 3px solid var(--amber);
+  	outline-offset: 3px;
 }
 
 audio {
@@ -111,7 +129,8 @@ a {
 textarea,
 input,
 input[disabled="disabled"] {
-	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+	font-family: var(--font);
+	color: var(--text);
 	opacity: 1;
 	appearance: none;
 	-webkit-appearance: none;
@@ -136,7 +155,7 @@ input,
 }
 
 ::-webkit-scrollbar-thumb {
-	background: rgba(0, 0, 0, 0.5);
+	background: var(--line-strong);
 }
 
 ::-webkit-search-cancel-button {
@@ -148,18 +167,18 @@ input,
 }
 
 .ascenseur {
-	scrollbar-color: rgba(0, 0, 0, 0.5) transparent;
+	scrollbar-color: var(--line-strong) transparent;
 	scrollbar-width: auto;
 	outline: 0
 }
 
 ::placeholder {
-	color: #767676;
+	color: var(--muted);
 	opacity: 1!important;
 }
 
 input:disabled {
-	-webkit-text-fill-color: #001d1d;
+	-webkit-text-fill-color: var(--text);
 	opacity: 1;
 }
 
@@ -198,8 +217,9 @@ main {
 	height: 40px;
     width: 100%;
     text-align: center;
-    background: #242f3d;
-    color: #fff;
+    background: var(--panel);
+    color: var(--text);
+	border-bottom: 1px solid var(--line);
 	z-index: 100;
 }
 
@@ -214,7 +234,8 @@ main {
 #salle #logo {
 	width: 24px;
     height: 24px;
-    background: #00ced1;
+    background: var(--green);
+    box-shadow: 0 0 0 4px rgb(82 242 154 / 0.15);
     display: inline-block;
     border-radius: 50%;
     margin: 8px 0;
@@ -224,13 +245,12 @@ main {
 #salle #titre {
 	display: flex;
 	align-items: center;
-	font-family: 'Roboto Slab';
-	font-size: 18px;
+	font-size: 17px;
+	font-weight: 560;
     text-align: center;
 	margin-left: 15px;
 	margin-right: 0;
-	text-transform: uppercase;
-	letter-spacing: 1px;
+	letter-spacing: -0.01em;
 	flex-grow: 1;
 	overflow: hidden;
 }
@@ -244,7 +264,7 @@ main {
     bottom: auto;
     height: 8px;
     pointer-events: none;
-    background: linear-gradient(180deg, rgba(0, 0, 0, 0.25) 0, rgba(0, 0, 0, 0.08) 40%, rgba(0, 0, 0, 0.04) 50%, transparent 90%, transparent);
+    background: none;
 }
 
 #salle #conteneur {
@@ -274,7 +294,8 @@ main {
 
 #salle #conteneur > .section > h3 {
 	font-size: 20px;
-	font-weight: 700;
+	font-weight: 560;
+	letter-spacing: -0.02em;
 	margin-bottom: 20px;
 }
 
@@ -285,12 +306,13 @@ main {
 	width: 100%;
     font-weight: 400;
     font-size: 16px;
-    border: 1px solid #ddd;
+    border: 1px solid var(--edge);
     padding: 10px 15px;
     margin: 0 auto;
 	text-align: left;
-	border-radius: 4px;
-	background: #fff;
+	border-radius: 8px;
+	background: var(--panel);
+	color: var(--text);
 	cursor: text;
 }
 
@@ -301,8 +323,8 @@ main {
 	right: 0;
 	height: 60px;
 	width: 100%;
-	background: #fff;
-	border-top: 1px solid #242f3d;
+	background: var(--panel);
+	border-top: 1px solid var(--line);
 	z-index: 10;
 }
 
@@ -317,26 +339,33 @@ main {
 
 #salle footer .bouton {
 	display: inline-block;
-	font-weight: 700;
-	font-size: 14px;
-	text-transform: uppercase;
+	font-weight: 500;
+	font-size: 15px;
 	height: 40px;
-	line-height: 40px;
-	padding: 0 20px;
+	line-height: 38px;
+	padding: 0 18px;
 	cursor: pointer;
-	color: #fff;
-	text-shadow: 1px 1px 1px rgba(0, 0, 0, 0.3);
-	background: #242f3d;
-	border-radius: 2em;
-	letter-spacing: 1px;
-	text-indent: 1px;
+	color: var(--bg);
+	background: var(--text);
+	border: 1px solid var(--text);
+	border-radius: 8px;
 	margin-right: 15px;
 	transition: background-color 0.1s ease-in;
 	flex: 0 0 auto;
 }
 
 #salle footer .bouton:hover {
-	background-color: #394b62;
+	background-color: #fff;
+}
+
+#salle footer .bouton.secondaire {
+	color: var(--text);
+	background: var(--raised);
+	border-color: var(--line-strong);
+}
+
+#salle footer .bouton.secondaire:hover {
+	background: var(--raised-hover);
 }
 
 #salle footer .bouton:last-child {
@@ -347,14 +376,13 @@ main {
 	font-size: 30px;
 	font-weight: 400!important;
 	padding: 0;
-	color: #242f3d;
-	background: #fff;
-	letter-spacing: 0;
-	text-indent: 0;
+	color: var(--text);
+	background: transparent;
+	border-color: transparent;
 }
 
 #salle footer .bouton.icone.active {
-	color: #ff7b3c;
+	color: var(--amber);
 }
 
 /* Notification
@@ -363,10 +391,11 @@ main {
 	font-size: 15px;
 	width: 290px;
 	margin-left: -145px;
-	background-color: rgba(0, 0, 0, 0.7);
-	color: #fff;
+	background-color: var(--raised);
+	color: var(--text);
+	border: 1px solid var(--line-strong);
 	text-align: center;
-	border-radius: 4px;
+	border-radius: 10px;
 	padding: 10px 15px;
 	position: fixed;
 	z-index: 10001;
@@ -411,7 +440,7 @@ main {
     height: 100%;
     width: 100%;
 	z-index: 1000;
-	background-color: rgba(0, 0, 0, 0.5);
+	background-color: rgb(0 0 0 / 0.65);
 	animation-duration: 0.2s;
   	animation-delay: 0s;
   	animation-name: fonduEntrant;
@@ -420,11 +449,13 @@ main {
 
 .modale {
 	position: relative;
-    background: #fff;
+    background: var(--panel);
+	color: var(--text);
+	border: 1px solid var(--line-strong);
 	width: 90%;
 	max-width: 400px;
-	box-shadow: 0 14px 28px rgba(0, 0, 0, 0.25), 0 10px 10px rgba(0, 0, 0, 0.22);
-	border-radius: 10px;
+	box-shadow: 0 20px 40px rgb(0 0 0 / 0.5);
+	border-radius: 14px;
 }
 
 .modale header {
@@ -433,16 +464,15 @@ main {
 	height: 45px;
 	justify-content: space-between;
 	align-items: center;
-	border-bottom: 1px solid #ddd;
+	border-bottom: 1px solid var(--line);
 }
 
 .modale header .titre {
-	font-weight: 700;
-	font-size: 15px;
+	font-weight: 560;
+	font-size: 16px;
 	line-height: 1.5;
 	margin-left: 20px;
 	user-select: none;
-	text-transform: uppercase;
 }
 
 .modale header .fermer {
@@ -482,8 +512,9 @@ main {
 .modale .conteneur span:where([role="button"]) {
 	display: block;
 	width: 100%;
-	font-weight: 700;
+	font-weight: 500;
 	font-size: 14px;
+	color: var(--muted);
 	margin-bottom: 10px;
 	line-height: 1.15;
 	user-select: none;
@@ -495,17 +526,20 @@ main {
 	display: block;
 	width: 100%;
 	font-size: 16px;
-	border: 1px solid #ddd;
-	border-radius: 4px;
+	border: 1px solid var(--edge);
+	border-radius: 8px;
+	background: var(--bg);
+	color: var(--text);
 	padding: 10px 15px;
 	margin: 0 auto 20px;
 	text-align: left;
 }
 
 .modale .conteneur textarea {
-    background: #fff;
-    border: 1px solid #ddd;
-	border-radius: 4px;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--edge);
+	border-radius: 8px;
     max-width: 100%;
     width: 100%;
 	max-height: 70px;
@@ -519,19 +553,16 @@ main {
 
 .modale .conteneur .bouton {
 	display: inline-block;
-	font-weight: 700;
-	font-size: 14px;
-	text-transform: uppercase;
+	font-weight: 500;
+	font-size: 15px;
 	height: 40px;
-	line-height: 40px;
-	padding: 0 20px;
+	line-height: 38px;
+	padding: 0 18px;
 	cursor: pointer;
-	color: #001d1d;
-	text-shadow: 1px 1px 1px rgba(0, 0, 0, 0.1);
-	background: #00ced1;
-	border-radius: 5px;
-	letter-spacing: 1px;
-	text-indent: 1px;
+	color: var(--bg);
+	background: var(--text);
+	border: 1px solid var(--text);
+	border-radius: 8px;
 	transition: all ease-in 0.1s;
 	white-space: nowrap;
 	overflow: hidden;
@@ -540,8 +571,8 @@ main {
 }
 
 .modale .conteneur .bouton:hover {
-	color: #fff;
-	background: #001d1d;
+	color: var(--bg);
+	background: #fff;
 }
 
 .modale .conteneur .actions {
@@ -607,8 +638,8 @@ main {
 
 .conteneur-chargement .chargement {
 	display: inline-block;
-	border: 7px solid #ddd;
-	border-top: 7px solid #00ced1;
+	border: 7px solid var(--line-strong);
+	border-top: 7px solid var(--green);
 	border-radius: 50%;
 	width: 40px;
 	height: 40px;
@@ -626,7 +657,7 @@ main {
 	-webkit-appearance: none;
     -moz-appearance: none;
 	border: none;
-	background-color: #00ced1;
+	background-color: var(--green);
 	height: 7px;
 	font-size: 0;
 	line-height: 1;
@@ -634,19 +665,19 @@ main {
 }
 
 .barre-progression[value]::-moz-progress-bar {
-	background-color: #00ced1;
+	background-color: var(--green);
 }
 
 .barre-progression:not([value])::-moz-progress-bar {
-	background-color: #ddd;
+	background-color: var(--line-strong);
 }
 
 .barre-progression::-webkit-progress-bar {
-	background-color: #ddd;
+	background-color: var(--line-strong);
 }
 
 .barre-progression::-webkit-progress-value {
-	background-color: #00ced1;
+	background-color: var(--green);
 	transition: 0.2s ease-out;
 }
 
@@ -671,7 +702,7 @@ main {
 	width: 0.5rem;
     height: 2.5rem;
 	border-radius: 20%;
-	background: #00ced1;
+	background: var(--green);
 }
 
 .spinner div:nth-child(1) {
@@ -783,10 +814,11 @@ main {
 	left: 0.5rem;
 	z-index: 1000;
 	padding: 0.75rem 1rem;
-	background: #001d1d;
-	color: #fff;
+	background: var(--panel);
+	color: var(--text);
+	border: 1px solid var(--edge);
 	font-size: 16px;
-	border-radius: 4px;
+	border-radius: 8px;
 	transform: translateY(-200%);
 }
 

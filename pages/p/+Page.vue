@@ -1041,8 +1041,8 @@ export default {
 	margin: 0 auto;
 	padding: 10px 14px;
 	border-radius: 8px;
-	background: #242f3d;
-	color: #fff;
+	background: var(--raised);
+	color: var(--text);
 	font-size: 16px;
 	font-weight: 400;
 	line-height: 1.4;
@@ -1063,7 +1063,7 @@ export default {
 	left: 60px;
 	border-width: 0 6px 6px;
 	border-style: solid;
-	border-color: transparent transparent #242f3d;
+	border-color: transparent transparent var(--raised);
 }
 
 #parametres {
@@ -1144,7 +1144,7 @@ footer .groupe:disabled {
 #modale-groupe .classement-groupes li {
 	padding: 7px 0;
 	font-size: 16px;
-	border-top: 1px solid #ddd;
+	border-top: 1px solid var(--line-strong);
 }
 
 #modale-groupe .classement-groupes {
@@ -1154,7 +1154,7 @@ footer .groupe:disabled {
 #modale-groupe .classement-groupes .points {
 	float: right;
 	font-weight: 700;
-	color: #009688;
+	color: var(--green);
 }
 
 #modale-groupe li.actif {
@@ -1195,7 +1195,7 @@ footer .groupe:disabled {
 	height: 50px;
 	border-radius: 50%;
 	margin-right: 15px;
-	background: #00ced1;
+	background: var(--green);
 	animation: vague 1.5s linear infinite;
 }
 
@@ -1269,7 +1269,7 @@ footer .groupe:disabled {
 #salle footer .score {
     font-size: 3rem;
     font-weight: 700;
-    color: #009688;
+    color: var(--green);
 	line-height: 1;
 }
 
@@ -1290,15 +1290,15 @@ footer .groupe:disabled {
     width: 40px;
     height: 40px;
     border-radius: 50%;
-    border: 1px solid #ddd;
+    border: 1px solid var(--line-strong);
     margin-right: 10px;
 	cursor: pointer;
 }
 
 #modale-parametres .langue button.selectionne {
-    background: #242f3d;
-    color: #fff;
-    border: 1px solid #222;
+    background: var(--raised);
+    color: var(--text);
+    border: 1px solid var(--line-strong);
     cursor: default;
 }
 
@@ -1322,7 +1322,8 @@ footer .groupe:disabled {
 }
 
 .modale .avatars .actif {
-	border: 2px solid #001d1d;
+	border: 2px solid var(--text);
+	border-radius: 12px;
 	cursor: pointer;
 }
 
@@ -1349,7 +1350,9 @@ footer .groupe:disabled {
 
 .modale .actions.inactif .bouton:hover,
 .modale .actions.inactif .bouton {
-	background: #aaa;
+	background: var(--raised);
+	border-color: var(--line-strong);
+	color: var(--muted);
 	cursor: default;
 }
 
