@@ -32,7 +32,7 @@ Node.js 22+. Java 11+ only if you run the local Firebase emulators.
 2. **Build > Realtime Database > Create database.** Pick a location and start in **locked mode**.
 3. **Build > Authentication > Get started > Sign-in method:** enable **Anonymous**.
 4. **Authentication > Settings > Authorized domains:** add `<your-user>.github.io` (and any custom domain).
-5. **Project settings > Your apps > Add app > Web.** Copy the config values into `.env.local` (see `.env.example`).
+5. **Project settings > Your apps > Add app > Web.** Copy the config values into `.env.production` (used by the deployed build) and, for local development, `.env.local` (see `.env.example`).
 6. Publish the security rules: paste `database.rules.json` into **Realtime Database > Rules** and click **Publish**, or run:
 
 ```bash
@@ -47,7 +47,7 @@ The Firebase web config is public by design; the rules are what protect the data
 npm ci
 ```
 
-Against your Firebase project (uses `.env.local`):
+Against your Firebase project (uses `.env.local`, or `.env.production` values if you copy them there):
 
 ```bash
 npm run dev
@@ -80,7 +80,7 @@ npm run test:regles
 `.github/workflows/pages.yml` lints, tests the rules, builds and deploys on every push to `main`.
 
 1. In the repository, **Settings > Pages > Build and deployment > Source:** choose **GitHub Actions**.
-2. **Settings > Secrets and variables > Actions > Variables:** add `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_DATABASE_URL`, `VITE_FIREBASE_PROJECT_ID` and `VITE_FIREBASE_APP_ID` (optionally `VITE_DEFAULT_LANGUAGE`). Use variables, not secrets: these values are public.
+2. Put your Firebase web config in `.env.production` (committed; the values are public). The build reads it automatically.
 3. Push to `main`. The site appears at `https://<your-user>.github.io/<repo>/`.
 
 ## Build variables

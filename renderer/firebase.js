@@ -15,9 +15,10 @@ const config = {
 const emulateur = import.meta.env.VITE_FIREBASE_EMULATOR === '1'
 
 if (emulateur) {
-	config.apiKey = config.apiKey || 'demo-key'
-	config.projectId = config.projectId || 'demo-buzzit'
-	config.databaseURL = config.databaseURL || 'http://127.0.0.1:9000/?ns=demo-buzzit-default-rtdb'
+	// Always use the emulators' demo project, even if a real config is present in .env files.
+	config.apiKey = 'demo-key'
+	config.projectId = 'demo-buzzit'
+	config.databaseURL = 'http://127.0.0.1:9000/?ns=demo-buzzit-default-rtdb'
 }
 
 const app = initializeApp(config)
