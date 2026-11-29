@@ -19,7 +19,7 @@
 					<div id="parametres" v-else>
 						<button type="button" id="conteneur-fx" :disabled="disabled" :title="audioActive ? $t('desactiverBruitages') : $t('activerBruitages')" :aria-label="audioActive ? $t('desactiverBruitages') : $t('activerBruitages')" @click="gererBruitages"><i class="material-icons" aria-hidden="true">{{ audioActive ? 'volume_off' : 'volume_up' }}</i></button>
 						<button type="button" :disabled="disabled" :title="$t('rechargerDonnees')" :aria-label="$t('rechargerDonnees')" @click="rechargerDonnees('notification')"><i class="material-icons" aria-hidden="true">sync</i></button>
-						<button type="button" :disabled="disabled" :title="$t('afficherParametres')" :aria-label="$t('afficherParametres')" @click="afficherModaleParametres"><img :src="'/avatars/' + avatar" alt=""></button>
+						<button type="button" :disabled="disabled" :title="$t('afficherParametres')" :aria-label="$t('afficherParametres')" @click="afficherModaleParametres"><img :src="$urlAvatar(avatar)" alt=""></button>
 					</div>
 				</div>
 				<div id="infobulle-titre" aria-hidden="true" v-if="infobulleTitre" @click="infobulleTitre = false">{{ texteTitre }}</div>
@@ -81,14 +81,14 @@
 						<label id="libelle-avatar-participant">{{ $t('avatar') }}</label>
 						<div class="avatars" role="group" aria-labelledby="libelle-avatar-participant" v-if="progression === 0">
 							<template v-if="nom !== '' && avatar !== '' && statut !== ''">
-								<span class="avatar inactif" v-for="(item, index) in avatars" :class="{'actif': item === avatarProvisoire }" :key="'avatar_' + index"><img :src="'/avatars/' + item" :alt="$t('avatar') + ' ' + (index + 1)"></span>
+								<span class="avatar inactif" v-for="(item, index) in avatars" :class="{'actif': item === avatarProvisoire }" :key="'avatar_' + index"><img :src="$urlAvatar(item)" :alt="$t('avatar') + ' ' + (index + 1)"></span>
 							</template>
 							<template v-else>
-								<button type="button" class="avatar" :disabled="disabledModale" v-for="(item, index) in avatars" :class="{'actif': item === avatarProvisoire }" :aria-pressed="item === avatarProvisoire ? 'true' : 'false'" :title="$t('selectionnerAvatar')" :aria-label="$t('selectionnerAvatar') + ' ' + (index + 1)" @click="modifierAvatar(item)" :key="'selection_avatar_' + index"><img :src="'/avatars/' + item" alt=""></button>
+								<button type="button" class="avatar" :disabled="disabledModale" v-for="(item, index) in avatars" :class="{'actif': item === avatarProvisoire }" :aria-pressed="item === avatarProvisoire ? 'true' : 'false'" :title="$t('selectionnerAvatar')" :aria-label="$t('selectionnerAvatar') + ' ' + (index + 1)" @click="modifierAvatar(item)" :key="'selection_avatar_' + index"><img :src="$urlAvatar(item)" alt=""></button>
 							</template>
 							<span role="button" class="avatar ajouter" :tabindex="tabIndexModale" :aria-disabled="disabledModale" :title="$t('televerserFichier')" :aria-label="$t('televerserFichier')" @keydown.enter.space.prevent="afficherSelectionAvatar" v-if="avatar === '' || nom === '' || statut === ''" @click="afficherSelectionAvatar"><i class="material-icons" aria-hidden="true">add_photo_alternate</i></span>
 							<input id="televerser" type="file" style="display: none" accept=".jpg, .jpeg, .png" :disabled="disabledModale" @change="televerserAvatar">
-							<span class="avatar fichier" :class="{'actif': avatarProvisoire !== '' && !avatars.includes(avatarProvisoire), 'inactif': nom !== '' && avatar !== '' && statut !== ''}"><img :src="'/avatars/' + avatarProvisoire" alt="" v-if="avatarProvisoire !== '' && !avatars.includes(avatarProvisoire)"></span>
+							<span class="avatar fichier" :class="{'actif': avatarProvisoire !== '' && !avatars.includes(avatarProvisoire), 'inactif': nom !== '' && avatar !== '' && statut !== ''}"><img :src="$urlAvatar(avatarProvisoire)" alt="" v-if="avatarProvisoire !== '' && !avatars.includes(avatarProvisoire)"></span>
 							<span class="avatar fichier" v-if="nom !== '' && avatar !== '' && statut !== ''" />
 						</div>
 						<div class="televerser" v-else>
@@ -173,7 +173,6 @@
 </template>
 
 <script>
-import axios from 'axios'
 import ChargementPage from '#root/components/chargement-page.vue'
 import Chargement from '#root/components/chargement.vue'
 import Message from '#root/components/message.vue'
@@ -502,7 +501,7 @@ export default {
 		modifierLangue (langue) {
 			if (this.langue !== langue) {
 				this.chargement = true
-				axios.post(this.hote + '/api/modifier-langue', {
+				this.$api.post('modifier-langue', {
 					langue: langue
 				}).then(() => {
 					this.chargement = false
@@ -529,7 +528,8 @@ export default {
 					this.modaleInformations = false
 				}
 				this.chargement = true
-				axios.post(this.hote + '/api/modifier-informations', {
+				this.$api.post('modifier-informations', {
+					salle: this.salle,
 					identifiant: this.identifiant,
 					nom: this.nomProvisoire,
 					avatar: this.avatarProvisoire
@@ -564,15 +564,10 @@ export default {
 			const extension = champ.files[0].name.substring(champ.files[0].name.lastIndexOf('.') + 1).toLowerCase()
 			if (champ.files && champ.files[0] && formats.includes(extension) && champ.files[0].size <= 1 * 1024 * 1024) {
 				const fichier = champ.files[0]
-				const formulaire = new FormData()
-				formulaire.append('fichier', fichier)
-				axios.post(this.hote + '/api/televerser-avatar', formulaire, {
-					onUploadProgress: (progression) => {
-						const pourcentage = parseInt(Math.round((progression.loaded * 100) / progression.total))
-						this.progression = pourcentage
-					}
-				}).then((reponse) => {
-					this.avatarProvisoire = reponse.data
+				this.progression = 50
+				// Resized in the browser to a small image stored with the player's profile.
+				this.$preparerAvatar(fichier).then((avatar) => {
+					this.avatarProvisoire = avatar
 					champ.value = ''
 					this.progression = 0
 				}).catch(() => {
@@ -657,7 +652,7 @@ export default {
 		},
 		rechargerDonnees (notification) {
 			this.chargement = true
-			axios.post(this.hote + '/api/recuperer-donnees-salle', {
+			this.$api.post('recuperer-donnees-salle', {
 				salle: this.salle
 			}).then((reponse) => {
 				this.chargement = false
@@ -722,7 +717,7 @@ export default {
 			}).catch((err) => {
 				this.chargement = false
 				if (err.response?.data === 'salle_inexistante') {
-					window.location.replace('/')
+					window.location.replace(this.hote + '/')
 				} else {
 					this.message = this.$t('erreurCommunicationServeur')
 				}
@@ -775,11 +770,11 @@ export default {
 		cheminSon (type, son) {
 			if (!this.sons[type] || !this.sons[type].includes(son) || son === 'aucun') return ''
 			if (type === 'sonBonneReponse') {
-				return '/fx/vrai-' + son + '.mp3'
+				return 'fx/vrai-' + son + '.mp3'
 			} else if (type === 'sonMauvaiseReponse') {
-				return '/fx/faux-' + son + '.mp3'
+				return 'fx/faux-' + son + '.mp3'
 			}
-			return '/fx/buzzer-' + son + '.mp3'
+			return 'fx/buzzer-' + son + '.mp3'
 		},
 		lireSon (chemin) {
 			if (!this.audioActive || chemin === '') return
@@ -794,7 +789,7 @@ export default {
 			clearTimeout(this.chronoSonReponse)
 			this.chronoSonReponse = setTimeout(() => {
 				if (this.modale === 'reponse' && this.icone === 'pending') {
-					this.lireSon('/fx/reponse.mp3')
+					this.lireSon('fx/reponse.mp3')
 				}
 			}, delai)
 		},

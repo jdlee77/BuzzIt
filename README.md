@@ -13,84 +13,88 @@ Exceptions carried over from Digibuzzer:
 - The Roboto Slab and Material Icons fonts are under the Apache License 2.0, and the Mona Sans Expanded font is under the SIL Open Font License 1.1.
 - The buzzer sounds (`public/fx/buzzer-*.mp3`), the alternative correct-answer sounds (`public/fx/vrai-*.mp3`) and wrong-answer sounds (`public/fx/faux-*.mp3`), except `vrai-defaut.mp3` and `faux-defaut.mp3`, were synthesized for Digibuzzer with FFmpeg's `aevalsrc` filter and are under the same license as the app.
 
+## How it works
+
+BuzzIt is a static site: GitHub Pages serves the HTML, CSS and JavaScript, and the browsers talk directly to a [Firebase Realtime Database](https://firebase.google.com/docs/database). There is no server to run.
+
+- Everyone signs in anonymously, so there are no accounts. The browser that creates a room is its host.
+- The host's browser runs the game logic that used to run on the server, using database transactions.
+- `database.rules.json` enforces who may do what: only the host changes the room, players can only buzz and announce their own name, and written answers are visible only to the host and their author.
+- Pages use `#/` URLs (`#/c/<room>` for the host, `#/p/<room>` for players), so they work on GitHub Pages without server rewrites.
+
 ## Requirements
 
-Node.js 22+ and Redis 7+.
+Node.js 22+. Java 11+ only if you run the local Firebase emulators.
 
-## Install dependencies
+## Set up Firebase (once)
+
+1. Create a project at [console.firebase.google.com](https://console.firebase.google.com/). Google Analytics is not needed.
+2. **Build > Realtime Database > Create database.** Pick a location and start in **locked mode**.
+3. **Build > Authentication > Get started > Sign-in method:** enable **Anonymous**.
+4. **Authentication > Settings > Authorized domains:** add `<your-user>.github.io` (and any custom domain).
+5. **Project settings > Your apps > Add app > Web.** Copy the config values into `.env.local` (see `.env.example`).
+6. Publish the security rules: paste `database.rules.json` into **Realtime Database > Rules** and click **Publish**, or run:
+
+```bash
+npx firebase-tools deploy --only database --project <your-project-id>
+```
+
+The Firebase web config is public by design; the rules are what protect the data. Re-publish them whenever `database.rules.json` changes.
+
+## Develop locally
 
 ```bash
 npm ci
 ```
 
-## Run the development server on localhost:3000
-
-Start Redis, then:
+Against your Firebase project (uses `.env.local`):
 
 ```bash
 npm run dev
 ```
 
-## Environment variables
+Or fully offline against the Firebase emulators. Start them in one terminal:
 
-Put these in a `.env` file at the project root.
+```bash
+npm run emulateurs
+```
+
+and the app in another:
+
+```bash
+npm run dev:emulateur
+```
+
+The app runs at http://localhost:3000.
+
+## Test the security rules
+
+Starts the emulators, runs `tests/regles.cjs` and stops them:
+
+```bash
+npm run test:regles
+```
+
+## Deploy to GitHub Pages
+
+`.github/workflows/pages.yml` lints, tests the rules, builds and deploys on every push to `main`.
+
+1. In the repository, **Settings > Pages > Build and deployment > Source:** choose **GitHub Actions**.
+2. **Settings > Secrets and variables > Actions > Variables:** add `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_DATABASE_URL`, `VITE_FIREBASE_PROJECT_ID` and `VITE_FIREBASE_APP_ID` (optionally `VITE_DEFAULT_LANGUAGE`). Use variables, not secrets: these values are public.
+3. Push to `main`. The site appears at `https://<your-user>.github.io/<repo>/`.
+
+## Build variables
 
 | Variable | Description |
 |---|---|
-| `DOMAIN` | Protocol and domain, for example `https://buzzit.example.com`. Used in production only. |
-| `PORT` | Local server port. Default `3000`. |
-| `REVERSE_PROXY` | `1` if a reverse proxy such as Nginx serves static files instead of Express. Default `0`. |
-| `TRUST_PROXY` | Express `trust proxy` setting: `true`, `false`, a number of trusted proxies, or a list of IPs/subnets. Default `1`. |
-| `NODE_CLUSTER` | `1` to run Node.js in cluster mode. Default `0`. |
-| `EARLY_HINTS` | `1` to send 103 Early Hints. Default `0`. |
-| `DB_HOST` | Redis host. |
-| `DB_PWD` | Redis password. |
-| `DB_PORT` | Redis port. Default `6379`. |
-| `SESSION_KEY` | Express Session secret. |
-| `SESSION_DURATION` | User session length in milliseconds. |
-| `COOKIE_SECURE` | `1` for a Secure, SameSite=None session cookie in production. Default `1`. Set `0` only to test over plain HTTP locally. |
-| `VITE_LEGAL_TERMS_LINK` | Link to your legal notice. |
+| `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_DATABASE_URL`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID` | Firebase web app config. |
 | `VITE_DEFAULT_LANGUAGE` | `de`, `en`, `es`, `eu`, `fr` or `it`. Default `en`. |
-| `UMAMI_SCRIPT_URL` | Umami analytics script URL (optional). |
-| `UMAMI_WEBSITE_ID` | Umami website ID (optional). |
+| `VITE_FIREBASE_EMULATOR` | `1` to use the local emulators instead of a Firebase project. |
 
-`VITE_*` variables are compiled into the client bundle, so changing them requires a rebuild.
+## Limits
 
-## Build for production
-
-```bash
-npm run build
-```
-
-## Run with PM2
-
-```bash
-pm2 start ecosystem.config.cjs --env production
-```
-
-## Run with Docker
-
-The `Dockerfile` is a multi-stage build (Vite/Vike build, then a production image). `docker-compose.yml` runs Traefik, the app and Redis; `docker-compose.override.yml` is loaded automatically and adapts it for local testing.
-
-Create a `.env` file first. Local testing needs at least `DB_PWD` and `SESSION_KEY`. Production also needs `DOMAIN` and `ACME_EMAIL` (the address used for Let's Encrypt certificates).
-
-### Local test
-
-```bash
-docker compose up --build
-```
-
-The override disables Traefik, exposes the app on `http://localhost:3000` and sets `COOKIE_SECURE=0` so sign-in works over HTTP.
-
-### Production
-
-Traefik handles HTTPS certificates (Let's Encrypt) and routes requests to the app:
-
-```bash
-./docker-production.sh
-```
-
-Redis data is kept in the `redis-data` Docker volume, which persists across redeploys.
+- Rooms are not deleted automatically. Firebase's free Spark plan allows 1 GB of stored data and 100 simultaneous connections per database.
+- Custom avatars are resized in the browser to a small image (150x160) and stored with the player's profile.
 
 ## Credits
 

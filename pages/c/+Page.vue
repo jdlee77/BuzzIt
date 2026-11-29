@@ -23,7 +23,7 @@
 				<div class="section">
 					<div class="informations">
 						<span>{{ $t('lienParticipants') }}</span>
-						<span class="lien">{{ hote.replace('http://', '').replace('https://', '') + '/p/' + salle }}</span>
+						<span class="lien">{{ hote.replace('http://', '').replace('https://', '') + '/#/p/' + salle }}</span>
 						<button type="button" id="copier" class="icone" :disabled="disabled" :title="$t('copierLien')" :aria-label="$t('copierLien')"><i class="material-icons" aria-hidden="true">content_copy</i></button>
 						<button type="button" id="afficher" class="icone" :disabled="disabled" :title="$t('afficherCodeQR')" :aria-label="$t('afficherCodeQR')" @click="afficherCodeQR"><i class="material-icons" aria-hidden="true">qr_code</i></button>
 					</div>
@@ -121,7 +121,7 @@
 					<div class="utilisateurs" v-if="utilisateursConnectes.length > 0">
 						<div class="utilisateur" v-for="(utilisateur, index) in utilisateursConnectes" :key="'utilisateur_connecte_' + index">
 							<button type="button" class="bannir" :disabled="disabled" :title="$t('bannirParticipant')" :aria-label="$t('bannirParticipant')" @click="bannir(utilisateur.identifiant)"><i class="material-icons" aria-hidden="true">block</i></button>
-							<span class="avatar"><img :src="'/avatars/' + utilisateur.avatar" :alt="'avatar' + index"></span>
+							<span class="avatar"><img :src="$urlAvatar(utilisateur.avatar)" :alt="'avatar' + index"></span>
 							<span class="nom">{{ utilisateur.nom }}</span>
 						</div>
 					</div>
@@ -130,7 +130,7 @@
 					<div class="utilisateurs" v-if="utilisateursBannis.length > 0">
 						<div class="utilisateur banni" v-for="(utilisateur, index) in utilisateursBannis" :key="'utilisateur_banni_' + index">
 							<button type="button" class="bannir" :disabled="disabled" :title="$t('autoriserParticipant')" :aria-label="$t('autoriserParticipant')" @click="autoriser(utilisateur.identifiant)"><i class="material-icons" aria-hidden="true">check_circle</i></button>
-							<span class="avatar"><img :src="'/avatars/' + utilisateur.avatar" :alt="'avatar' + index"></span>
+							<span class="avatar"><img :src="$urlAvatar(utilisateur.avatar)" :alt="'avatar' + index"></span>
 							<span class="nom">{{ utilisateur.nom }}</span>
 						</div>
 					</div>
@@ -177,7 +177,7 @@
 							</span>
 							<ul class="membres-groupe" v-if="groupe.membres.length > 0">
 								<li class="membre" v-for="membre in groupe.membres" :key="'membre_ferme_' + groupe.identifiant + '_' + membre">
-									<span class="avatar-membre"><img :src="'/avatars/' + definirInfosParticipant(membre).avatar" alt="" v-if="definirInfosParticipant(membre).avatar !== ''"></span>
+									<span class="avatar-membre"><img :src="$urlAvatar(definirInfosParticipant(membre).avatar)" alt="" v-if="definirInfosParticipant(membre).avatar !== ''"></span>
 									<span class="nom-membre">{{ definirInfosParticipant(membre).nom }}</span>
 								</li>
 							</ul>
@@ -192,7 +192,7 @@
 					<h3>{{ $t('listeParticipants') }}</h3>
 					<div class="utilisateurs" v-if="donneesUtilisateurs.length > 0">
 						<div class="utilisateur" :class="{'banni': utilisateur.banni}" v-for="(utilisateur, index) in donneesUtilisateurs" :key="'utilisateur_' + index">
-							<span class="avatar"><img :src="'/avatars/' + utilisateur.avatar" :alt="'avatar' + index"></span>
+							<span class="avatar"><img :src="$urlAvatar(utilisateur.avatar)" :alt="'avatar' + index"></span>
 							<span class="nom">{{ utilisateur.nom }}</span>
 							<span class="score" v-if="!modeGroupes">{{ utilisateur.score }}</span>
 						</div>
@@ -236,7 +236,7 @@
 								</span>
 								<ul class="membres-groupe" v-if="groupe.membres.length > 0">
 									<li class="membre" v-for="membre in groupe.membres" :key="'membre_' + groupe.identifiant + '_' + membre">
-										<span class="avatar-membre"><img :src="'/avatars/' + definirInfosParticipant(membre).avatar" alt="" v-if="definirInfosParticipant(membre).avatar !== ''"></span>
+										<span class="avatar-membre"><img :src="$urlAvatar(definirInfosParticipant(membre).avatar)" alt="" v-if="definirInfosParticipant(membre).avatar !== ''"></span>
 										<span class="nom-membre">{{ definirInfosParticipant(membre).nom }}</span>
 										<button type="button" class="bannir" :disabled="disabled" :title="$t('bannirParticipant')" :aria-label="$t('bannirParticipant') + ' ' + definirInfosParticipant(membre).nom" @click="bannir(membre)"><i class="material-icons" aria-hidden="true">block</i></button>
 									</li>
@@ -253,7 +253,7 @@
 						<div class="utilisateurs" v-if="participantsNonAffectes.length > 0">
 							<div class="utilisateur" v-for="(utilisateur, index) in participantsNonAffectes" :key="'utilisateur_non_affecte_' + utilisateur.identifiant">
 								<button type="button" class="bannir" :disabled="disabled" :title="$t('bannirParticipant')" :aria-label="$t('bannirParticipant')" @click="bannir(utilisateur.identifiant)"><i class="material-icons" aria-hidden="true">block</i></button>
-								<span class="avatar"><img :src="'/avatars/' + utilisateur.avatar" :alt="'avatar' + index"></span>
+								<span class="avatar"><img :src="$urlAvatar(utilisateur.avatar)" :alt="'avatar' + index"></span>
 								<span class="nom">{{ utilisateur.nom }}</span>
 								<select class="affecter-groupe" value="" :aria-label="$t('groupeDe', { nom: utilisateur.nom })" :disabled="disabled || groupes.length === 0" @change="affecterParticipant(utilisateur.identifiant, $event)">
 									<option value="">{{ $t('nonAffecte') }}</option>
@@ -267,7 +267,7 @@
 						<div class="utilisateurs" v-if="utilisateursConnectes.length > 0 && !classement">
 							<div class="utilisateur" :class="{'desactive': statutQuestion === 'reponses' && reponses[indexQuestion].includes(utilisateur.identifiant)}" v-for="(utilisateur, index) in utilisateursConnectes" :key="'utilisateur_connecte_' + index">
 								<button type="button" class="bannir" :disabled="disabled" :title="$t('bannirParticipant')" :aria-label="$t('bannirParticipant')" @click="bannir(utilisateur.identifiant)"><i class="material-icons" aria-hidden="true">block</i></button>
-								<span class="avatar"><img :src="'/avatars/' + utilisateur.avatar" :alt="'avatar' + index"></span>
+								<span class="avatar"><img :src="$urlAvatar(utilisateur.avatar)" :alt="'avatar' + index"></span>
 								<span class="nom">{{ utilisateur.nom }}</span>
 								<span class="score">
 									<button type="button" :disabled="disabled" :title="$t('modifierScore')" :aria-label="$t('modifierScore')" @click="afficherModifierScore(utilisateur.identifiant)">{{ definirScore(utilisateur.identifiant) }}</button>
@@ -278,7 +278,7 @@
 						<div class="utilisateurs" v-else-if="utilisateursClasses.length > 0 && classement">
 							<div class="utilisateur" :class="{'desactive': statutQuestion === 'reponses' && reponses[indexQuestion].includes(utilisateur.identifiant)}" v-for="(utilisateur, index) in utilisateursClasses" :key="'utilisateur_connecte_' + index">
 								<button type="button" class="bannir" :disabled="disabled" :title="$t('bannirParticipant')" :aria-label="$t('bannirParticipant')" @click="bannir(utilisateur.identifiant)"><i class="material-icons" aria-hidden="true">block</i></button>
-								<span class="avatar"><img :src="'/avatars/' + utilisateur.avatar" :alt="'avatar' + index"></span>
+								<span class="avatar"><img :src="$urlAvatar(utilisateur.avatar)" :alt="'avatar' + index"></span>
 								<span class="nom">{{ utilisateur.nom }}</span>
 								<span class="score">
 									<button type="button" :disabled="disabled" :title="$t('modifierScore')" :aria-label="$t('modifierScore')" @click="afficherModifierScore(utilisateur.identifiant)">{{ utilisateur.score }}</button>
@@ -296,7 +296,7 @@
 					<div class="utilisateurs" v-if="utilisateursBannis.length > 0 && utilisateursBannisVisibles">
 						<div class="utilisateur banni" v-for="(utilisateur, index) in utilisateursBannis" :key="'utilisateur_banni_' + index">
 							<button type="button" class="bannir" :disabled="disabled" :title="$t('autoriserParticipant')" :aria-label="$t('autoriserParticipant')" @click="autoriser(utilisateur.identifiant)"><i class="material-icons" aria-hidden="true">check_circle</i></button>
-							<span class="avatar"><img :src="'/avatars/' + utilisateur.avatar" :alt="'avatar' + index"></span>
+							<span class="avatar"><img :src="$urlAvatar(utilisateur.avatar)" :alt="'avatar' + index"></span>
 							<span class="nom">{{ utilisateur.nom }}</span>
 							<span class="score" v-if="!modeGroupes">{{ definirScore(utilisateur.identifiant) }}</span>
 						</div>
@@ -365,7 +365,7 @@
 				<div class="conteneur">
 					<div class="contenu">
 						<div class="avatar">
-							<img :src="'/avatars/' + definirAvatar()" alt="">
+							<img :src="$urlAvatar(definirAvatar())" alt="">
 						</div>
 						<div id="nom-utilisateur-modale" class="nom">
 							{{ definirNom() }}
@@ -471,7 +471,6 @@
 </template>
 
 <script>
-import axios from 'axios'
 import DOMPurify from 'dompurify'
 import ClipboardJS from 'clipboard'
 import fileSaver from 'file-saver'
@@ -784,7 +783,7 @@ export default {
 			}, 150)
 		},
 		initialiser () {
-			const lien = this.hote + '/p/' + this.salle
+			const lien = this.hote + '/#/p/' + this.salle
 			this.clipboard = new ClipboardJS('#copier', {
 				text: () => lien
 			})
@@ -793,7 +792,7 @@ export default {
 				this.notification = this.$t('lienCopie')
 			})
 
-			this.domaine = window.location.href.split('/c/')[0]
+			this.domaine = window.location.href.split('/#/c/')[0]
 		},
 		definirScore (identifiant) {
 			let score = 0
@@ -931,7 +930,7 @@ export default {
 			this.elementPrecedent = (document.activeElement || document.body)
 			this.modale = 'code-qr'
 			this.$nextTick(() => {
-				const lien = this.hote + '/p/' + this.salle
+				const lien = this.hote + '/#/p/' + this.salle
 				this.codeqr = new QRCode('qr', {
 					text: lien,
 					width: 360,
@@ -970,7 +969,7 @@ export default {
 			if (titre !== '' && titre !== this.titre) {
 				this.fermerModale()
 				this.chargement = true
-				axios.post(this.hote + '/api/modifier-titre-salle', {
+				this.$api.post('modifier-titre-salle', {
 					identifiant: this.identifiant,
 					salle: this.salle,
 					titre: titre
@@ -999,7 +998,7 @@ export default {
 		modifierLangue (langue) {
 			if (this.langue !== langue) {
 				this.chargement = true
-				axios.post(this.hote + '/api/modifier-langue', {
+				this.$api.post('modifier-langue', {
 					langue: langue
 				}).then(() => {
 					this.chargement = false
@@ -1029,11 +1028,11 @@ export default {
 		cheminSon (type, son) {
 			if (!this.sons[type] || !this.sons[type].includes(son) || son === 'aucun') return ''
 			if (type === 'sonBonneReponse') {
-				return '/fx/vrai-' + son + '.mp3'
+				return 'fx/vrai-' + son + '.mp3'
 			} else if (type === 'sonMauvaiseReponse') {
-				return '/fx/faux-' + son + '.mp3'
+				return 'fx/faux-' + son + '.mp3'
 			}
-			return '/fx/buzzer-' + son + '.mp3'
+			return 'fx/buzzer-' + son + '.mp3'
 		},
 		lireSon (type, son) {
 			const chemin = this.cheminSon(type, son)
@@ -1058,7 +1057,7 @@ export default {
 		},
 		lancer () {
 			this.chargement = true
-			axios.post(this.hote + '/api/modifier-statut-salle', {
+			this.$api.post('modifier-statut-salle', {
 				identifiant: this.identifiant,
 				salle: this.salle,
 				statut: 'ouvert'
@@ -1196,7 +1195,7 @@ export default {
 		fermer () {
 			this.fermerModale()
 			this.chargement = true
-			axios.post(this.hote + '/api/modifier-statut-salle', {
+			this.$api.post('modifier-statut-salle', {
 				identifiant: this.identifiant,
 				salle: this.salle,
 				statut: 'ferme'
@@ -1298,7 +1297,7 @@ export default {
 		},
 		rechargerDonnees (notification) {
 			this.chargement = true
-			axios.post(this.hote + '/api/recuperer-donnees-salle', {
+			this.$api.post('recuperer-donnees-salle', {
 				salle: this.salle
 			}).then((reponse) => {
 				this.chargement = false
@@ -1370,7 +1369,7 @@ export default {
 			}).catch((err) => {
 				this.chargement = false
 				if (err.response?.data === 'salle_inexistante') {
-					window.location.replace('/')
+					window.location.replace(this.hote + '/')
 				} else {
 					this.message = this.$t('erreurCommunicationServeur')
 				}

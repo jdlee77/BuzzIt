@@ -6,7 +6,7 @@
     "type": "git",
     "url": "https://github.com/jdlee77/buzzit.git"
   },
-  "description": "Real-time quiz buzzer rooms. A fork of Digibuzzer by La Digitale.",
+  "description": "Real-time quiz buzzer rooms, served as a static site with Firebase. A fork of Digibuzzer by La Digitale.",
   "contributors": [
     {
       "name": "Emmanuel ZIMMERT (original Digibuzzer author)",
@@ -15,46 +15,24 @@
   ],
   "license": "AGPL-3.0-only",
   "scripts": {
-    "dev": "npm run server",
-    "prod": "npm run build && npm run server:prod",
-    "build": "vike build",
-    "server": "nodemon --watch server ./server/app.js",
-    "server:prod": "cross-env NODE_ENV=production node ./server/app.js",
+    "dev": "vite",
+    "dev:emulateur": "cross-env VITE_FIREBASE_EMULATOR=1 vite",
+    "emulateurs": "npx -y firebase-tools@14 emulators:start --only auth,database --project demo-buzzit",
+    "build": "vite build",
+    "preview": "vite preview",
     "lint": "eslint .",
-    "lint:fix": "eslint . --fix"
+    "lint:fix": "eslint . --fix",
+    "test:regles": "npx -y firebase-tools@14 emulators:exec --only auth,database --project demo-buzzit \"node tests/regles.cjs\""
   },
   "type": "module",
   "dependencies": {
-    "@socket.io/cluster-adapter": "^0.3.0",
     "@vitejs/plugin-vue": "^6.0.1",
     "@vue/compiler-sfc": "^3.5.24",
-    "@vue/server-renderer": "^3.5.24",
-    "axios": "^1.13.2",
     "clipboard": "^2.0.11",
-    "compression": "^1.8.1",
-    "connect-redis": "^9.0.0",
-    "cors": "^2.8.5",
-    "cross-env": "^10.1.0",
-    "dayjs": "^1.11.19",
     "destyle.css": "^2.0.0",
     "dompurify": "^3.4.8",
-    "dotenv": "^17.2.3",
-    "eiows": "^11.1.1",
-    "express": "^5.1.0",
-    "express-rate-limit": "^8.5.2",
-    "express-session": "^1.18.2",
     "file-saver": "^2.0.5",
-    "fs-extra": "^11.3.2",
-    "helmet": "^8.1.0",
-    "multer": "^2.0.2",
-    "node-cron": "^4.2.1",
-    "rate-limit-redis": "^5.0.0",
-    "redis": "^5.9.0",
-    "sharp": "^0.35.3",
-    "sirv": "^3.0.2",
-    "socket.io": "^4.8.1",
-    "socket.io-client": "^4.8.1",
-    "vike": "^0.4.245",
+    "firebase": "^12.19.0",
     "vite": "^8.1.0",
     "vue": "^3.5.24",
     "vue-i18n": "^11.4.23"
@@ -62,20 +40,9 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@stylistic/eslint-plugin": "^5.10.0",
+    "cross-env": "^10.1.0",
     "eslint": "^10.0.2",
     "eslint-plugin-vue": "^10.8.0",
-    "globals": "^17.12.0",
-    "nodemon": "^3.1.14"
-  },
-  "optionalDependencies": {
-    "bufferutil": "^4.1.0",
-    "utf-8-validate": "^6.0.6"
-  },
-  "allowScripts": {
-    "bufferutil@4.2.0": true,
-    "sharp@0.35.3": true,
-    "utf-8-validate@6.0.6": true,
-    "eiows@11.2.0": true,
-    "esbuild@0.28.2": true
+    "globals": "^17.12.0"
   }
 }
