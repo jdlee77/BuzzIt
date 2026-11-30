@@ -65,7 +65,7 @@ and the app in another:
 npm run dev:emulateur
 ```
 
-The app runs at http://localhost:3000.
+The app runs at https://jdlee77.github.io/buzzit
 
 ## Test the security rules
 
