@@ -22,14 +22,38 @@ _Avoid_: Participant, user, joueur, contestant
 A Player's press on their buzzer while it is open for the current question.
 _Avoid_: Answer, response, reponse, click
 
+**Shared clock**:
+The one time reference every device in a Playroom agrees on, so that moments on different phones can be compared.
+_Avoid_: Server time, local time
+
 **Buzzer opening**:
-The moment the Host opens buzzing for a question and Players' buzzers become pressable.
+The moment, set on the Shared clock, when every Player's buzzer becomes pressable at once for a question.
 _Avoid_: Start, go, reponses
+
+**Press time**:
+The Shared-clock moment a Player pressed their buzzer, as opposed to when their Buzz arrived.
+_Avoid_: Arrival time, timestamp, date
+
+**Early press**:
+A press made before the Buzzer opening. It is ignored.
+_Avoid_: False start, jump
 
 **Collection window**:
 The short wait after the first Buzz arrives during which later-arriving Buzzes can still win, before the Winner is declared.
 _Avoid_: Grace period, delay
 
 **Winner**:
-The Player whose Buzz is judged first for a question, and who gets to answer.
-_Avoid_: First answer, premiereReponse, responder
+The Player whose Buzz has the earliest Press time for a question, and who gets to answer.
+_Avoid_: First answer, first to arrive, premiereReponse, responder
+
+**Margin**:
+How much later a Buzz's Press time was than the Winner's.
+_Avoid_: Delta, lag
+
+**Close call**:
+A question whose Winner beat the next Buzz by a Margin too small to be sure of; the Host may overrule it.
+_Avoid_: Tie, draw
+
+**Buzz order**:
+The list of a question's Buzzes by Press time, with their Margins, shown to everyone once the Winner is declared.
+_Avoid_: Leaderboard, results, classement
