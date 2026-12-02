@@ -34,6 +34,10 @@ _Avoid_: Start, go, reponses
 The Shared-clock moment a Player pressed their buzzer, as opposed to when their Buzz arrived.
 _Avoid_: Arrival time, timestamp, date
 
+**Light-up time**:
+The Shared-clock moment a particular device's buzzer actually became pressable, which can trail the Buzzer opening.
+_Avoid_: Open time, activation
+
 **Late opening**:
 A buzzer that became pressable after the Buzzer opening because its device learned of it too late; its Press time is counted as if it had opened on time.
 _Avoid_: Missed start
