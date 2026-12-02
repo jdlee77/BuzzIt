@@ -154,5 +154,9 @@
 	"ouvertureTardive": "inicio tardío",
 	"ouvertureTardiveAide": "Este teléfono recibió la apertura tarde, así que su tiempo se cuenta desde que se encendió su pulsador.",
 	"connexionInstable": "inestable",
-	"connexionInstableAide": "El reloj de este teléfono no se pudo sincronizar con precisión, así que su margen es menos fiable."
+	"connexionInstableAide": "El reloj de este teléfono no se pudo sincronizar con precisión, así que su margen es menos fiable.",
+	"salleSupprimee": "El anfitrión ha eliminado esta sala.",
+	"retourAccueil": "Volver al inicio",
+	"suppressionDans": "Los datos de esta sala se eliminarán en {temps}.",
+	"telechargerSiBesoin": "Descarga los resultados si quieres conservarlos."
 }

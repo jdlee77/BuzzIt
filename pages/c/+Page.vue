@@ -161,6 +161,10 @@
 
 			<div id="conteneur" tabindex="-1" class="ascenseur">
 				<div class="section">
+					<p class="avertissement-suppression" role="status" v-if="suppression > 0">
+						<i class="material-icons" aria-hidden="true">schedule</i>
+						<span>{{ $t('suppressionDans', { temps: compteARebours }) }} {{ $t('telechargerSiBesoin') }}</span>
+					</p>
 					<div class="informations">
 						<span>{{ $t('telechargerResultats') }}</span>
 						<button type="button" class="icone" :disabled="disabled" :title="$t('telecharger')" :aria-label="$t('telecharger')" @click="exporter"><i class="material-icons" aria-hidden="true">get_app</i></button>
@@ -501,6 +505,7 @@ import Notification from '#root/components/notification.vue'
 import Groupes from '#root/components/groupes.vue'
 import { maintenant } from '#root/renderer/horloge.js'
 import { prochaineOuverture, fenetreCollecte, buzzPlausible, classerBuzzs, appelSerre, formaterSecondes } from '#root/renderer/buzz.js'
+import { supprimerSalleExpiree, formaterCompteARebours } from '#root/renderer/nettoyage.js'
 
 function genererCouleurGroupe (nom) {
 	const texte = String(nom || '').trim()
@@ -567,6 +572,10 @@ export default {
 			statutQuestion: '',
 			premiereReponse: '',
 			ouverture: 0,
+			suppression: Number(this.$pageContext.pageProps.suppression) || 0,
+			instant: 0,
+			chronoSuppression: null,
+			suppressionLancee: false,
 			buzzs: [],
 			chronoCollecte: null,
 			ordreBuzz: [],
@@ -640,6 +649,9 @@ export default {
 		groupesAffiches () {
 			if (this.classement) return this.groupesClasses
 			return this.groupes.map((groupe) => ({ ...groupe, score: this.definirScore(groupe.identifiant) }))
+		},
+		compteARebours () {
+			return formaterCompteARebours(this.suppression - this.instant)
 		},
 		identifiantRepondant () {
 			return this.modeGroupes ? this.repondant : this.premiereReponse
@@ -778,6 +790,16 @@ export default {
 	},
 	mounted () {
 		document.getElementsByTagName('html')[0].setAttribute('lang', this.langue)
+		if (this.statut === 'ferme') {
+			if (this.suppression > 0) {
+				this.demarrerCompteARebours()
+			} else {
+				this.$api.post('modifier-statut-salle', { salle: this.salle, statut: 'ferme' }).then((reponse) => {
+					this.suppression = Number(reponse.data?.suppression) || 0
+					this.demarrerCompteARebours()
+				}).catch(() => {})
+			}
+		}
 		this.initialiser()
 		this.chargementPage = false
 		document.addEventListener('keydown', this.gererClavier, false)
@@ -795,6 +817,7 @@ export default {
 	beforeUnmount () {
 		clearTimeout(this.chronoAnnonce)
 		clearTimeout(this.chronoCollecte)
+		clearInterval(this.chronoSuppression)
 		this.clipboard?.destroy()
 		this.codeqr?.clear()
 		document.removeEventListener('keydown', this.gererClavier, false)
@@ -1272,6 +1295,25 @@ export default {
 				document.body.focus()
 			})
 		},
+		demarrerCompteARebours () {
+			clearInterval(this.chronoSuppression)
+			if (!this.suppression) return
+			const tic = () => {
+				this.instant = maintenant()
+				if (this.instant >= this.suppression && !this.suppressionLancee) {
+					this.suppressionLancee = true
+					clearInterval(this.chronoSuppression)
+					// Deleting triggers 'sallesupprimee', which takes the Host home.
+					supprimerSalleExpiree(this.salle).catch(() => {
+						// Clocks disagree slightly: try again shortly.
+						this.suppressionLancee = false
+						this.chronoSuppression = setInterval(tic, 2000)
+					})
+				}
+			}
+			tic()
+			this.chronoSuppression = setInterval(tic, 1000)
+		},
 		afficherModaleConfirmation () {
 			this.elementPrecedent = (document.activeElement || document.body)
 			this.modale = 'confirmation'
@@ -1286,11 +1328,13 @@ export default {
 				identifiant: this.identifiant,
 				salle: this.salle,
 				statut: 'ferme'
-			}).then(() => {
+			}).then((reponse) => {
 				this.chargement = false
 				this.statut = 'ferme'
+				this.suppression = Number(reponse.data?.suppression) || 0
 				this.notification = this.$t('salleFermee')
-				this.$socket.emit('sallefermee', this.salle)
+				this.$socket.emit('sallefermee', { salle: this.salle, suppression: this.suppression })
+				this.demarrerCompteARebours()
 			}).catch((err) => {
 				this.chargement = false
 				if (err.response?.data === 'non_autorise') {
@@ -1564,6 +1608,10 @@ export default {
 					}
 				})
 				this.utilisateurs = utilisateurs
+			})
+
+			this.$socket.on('sallesupprimee', () => {
+				window.location.replace(this.hote + '/')
 			})
 
 			this.$socket.on('question', (indexQuestion) => {
@@ -2256,6 +2304,33 @@ h3.bannis {
 
 #modale-utilisateur .bouton {
 	width: calc(50% - 10px);
+}
+
+.avertissement-suppression {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin-bottom: 16px;
+	padding: 14px 20px;
+	border: 1px solid var(--amber);
+	border-radius: 12px;
+	background: rgb(255 201 77 / 0.08);
+	font-variant-numeric: tabular-nums;
+}
+
+.avertissement-suppression i {
+	color: var(--amber);
+	font-size: 22px;
+}
+
+.modale .conteneur .bouton.secondaire {
+	color: var(--text);
+	background: var(--raised);
+	border-color: var(--line-strong);
+}
+
+.modale .conteneur .bouton.secondaire:hover {
+	background: var(--raised-hover);
 }
 
 #modale-utilisateur .chrono {

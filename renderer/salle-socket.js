@@ -238,6 +238,17 @@ class SalleSocket {
 			}
 		}))
 
+		// The Playroom was deleted (its status disappears): report it once and stop listening.
+		let statutVu = false
+		this.desabonnements.push(onValue(ref(db, cheminSalle(salle, 'statut')), (instantane) => {
+			if (instantane.exists()) {
+				statutVu = true
+			} else if (statutVu) {
+				this._quitterSalleSupprimee()
+				this._local('sallesupprimee')
+			}
+		}))
+
 		// Broadcast events, starting from now.
 		const evenements = query(ref(db, cheminSalle(salle, 'evenements')), orderByKey(), startAfter(debut))
 		this.desabonnements.push(onChildAdded(evenements, (instantane) => {
@@ -272,6 +283,19 @@ class SalleSocket {
 			}))
 			this._nettoyerAnciensEvenements(salle).catch(() => {})
 		}
+	}
+
+	// The Playroom no longer exists: stop listening and stop restoring presence in it.
+	_quitterSalleSupprimee () {
+		if (this.connexion) {
+			onDisconnect(ref(db, cheminSalle(this.salle, 'presence', this.uid, this.connexion))).cancel().catch(() => {})
+		}
+		// Unsubscribe after the current event has been handled.
+		setTimeout(() => {
+			this._arreterEcoute()
+			this.salle = ''
+			this.proprietaire = ''
+		}, 0)
 	}
 
 	_arreterEcoute () {
@@ -406,8 +430,9 @@ class SalleSocket {
 		await this._diffuserAuxAutres('salleouverte', { salle: this.salle, titre: d.titre, options: options })
 	}
 
-	async _sallefermee () {
-		await this._diffuserAuxAutres('sallefermee')
+	async _sallefermee (d) {
+		const suppression = Number(d?.suppression) || 0
+		await this._diffuserAuxAutres('sallefermee', suppression)
 	}
 
 	async _utilisateurs (d) {

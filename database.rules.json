@@ -4,7 +4,7 @@
     ".write": false,
     "salles": {
       "$salle": {
-        ".write": "auth != null && $salle.matches(/^[0-9a-f]{16}$/) && ((!data.child('proprietaire').exists() && newData.child('proprietaire').val() === auth.uid) || data.child('proprietaire').val() === auth.uid)",
+        ".write": "auth != null && $salle.matches(/^[0-9a-f]{16}$/) && ((!data.child('proprietaire').exists() && newData.child('proprietaire').val() === auth.uid) || data.child('proprietaire').val() === auth.uid) || (auth != null && !newData.exists() && data.child('statut').val() === 'ferme' && data.child('suppression').isNumber() && data.child('suppression').val() <= now)",
         ".validate": "newData.hasChildren(['proprietaire', 'titre', 'statut', 'donnees'])",
         "proprietaire": {
           ".read": "auth != null",
@@ -17,6 +17,10 @@
         "statut": {
           ".read": "auth != null",
           ".validate": "newData.isString() && (newData.val() === '' || newData.val() === 'ouvert' || newData.val() === 'ferme')"
+        },
+        "suppression": {
+          ".read": "auth != null",
+          ".validate": "newData.isNumber()"
         },
         "date": {
           ".read": "auth != null",

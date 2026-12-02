@@ -154,5 +154,9 @@
 	"ouvertureTardive": "partenza in ritardo",
 	"ouvertureTardiveAide": "Questo telefono ha ricevuto l’apertura in ritardo, quindi il suo tempo parte da quando il pulsante si è acceso.",
 	"connexionInstable": "instabile",
-	"connexionInstableAide": "L’orologio di questo telefono non è stato sincronizzato con precisione, quindi il suo margine è meno sicuro."
+	"connexionInstableAide": "L’orologio di questo telefono non è stato sincronizzato con precisione, quindi il suo margine è meno sicuro.",
+	"salleSupprimee": "Il conduttore ha eliminato questa sala.",
+	"retourAccueil": "Torna alla home",
+	"suppressionDans": "I dati di questa sala verranno eliminati tra {temps}.",
+	"telechargerSiBesoin": "Scarica i risultati se vuoi conservarli."
 }
