@@ -34,6 +34,14 @@ _Avoid_: Start, go, reponses
 The Shared-clock moment a Player pressed their buzzer, as opposed to when their Buzz arrived.
 _Avoid_: Arrival time, timestamp, date
 
+**Late opening**:
+A buzzer that became pressable after the Buzzer opening because its device learned of it too late; its Press time is counted as if it had opened on time.
+_Avoid_: Missed start
+
+**Unstable connection**:
+A device whose Shared-clock reading is uncertain enough to blur Margins involving its Player.
+_Avoid_: Bad sync, lag
+
 **Early press**:
 A press made before the Buzzer opening. It is ignored.
 _Avoid_: False start, jump
