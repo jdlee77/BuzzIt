@@ -154,5 +154,12 @@
 	"ouvertureTardive": "late start",
 	"ouvertureTardiveAide": "This phone heard about the opening late, so its time is counted from when its buzzer lit up.",
 	"connexionInstable": "unstable",
-	"connexionInstableAide": "This phone's clock could not be synchronized precisely, so its margin is less certain."
+	"connexionInstableAide": "This phone's clock could not be synchronized precisely, so its margin is less certain.",
+	"supprimerSalle": "Delete playroom",
+	"confirmationSupprimerSalle": "Delete this playroom for good? Players still connected will be sent away, and its scores and answers will be erased. This can't be undone.",
+	"telechargerAvant": "Download the results first",
+	"annuler": "Cancel",
+	"supprimer": "Delete",
+	"salleSupprimee": "The host has deleted this playroom.",
+	"retourAccueil": "Back to home"
 }

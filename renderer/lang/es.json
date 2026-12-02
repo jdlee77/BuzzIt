@@ -154,5 +154,12 @@
 	"ouvertureTardive": "inicio tardío",
 	"ouvertureTardiveAide": "Este teléfono recibió la apertura tarde, así que su tiempo se cuenta desde que se encendió su pulsador.",
 	"connexionInstable": "inestable",
-	"connexionInstableAide": "El reloj de este teléfono no se pudo sincronizar con precisión, así que su margen es menos fiable."
+	"connexionInstableAide": "El reloj de este teléfono no se pudo sincronizar con precisión, así que su margen es menos fiable.",
+	"supprimerSalle": "Eliminar sala",
+	"confirmationSupprimerSalle": "¿Eliminar esta sala definitivamente? Los participantes conectados saldrán de ella y se borrarán sus puntuaciones y respuestas. No se puede deshacer.",
+	"telechargerAvant": "Descargar antes los resultados",
+	"annuler": "Cancelar",
+	"supprimer": "Eliminar",
+	"salleSupprimee": "El anfitrión ha eliminado esta sala.",
+	"retourAccueil": "Volver al inicio"
 }

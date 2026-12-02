@@ -255,6 +255,9 @@ class SalleSocket {
 			} else if (e.de !== this.proprietaire) {
 				return
 			}
+			if (e.type === 'sallesupprimee') {
+				this._quitterSalleSupprimee()
+			}
 			this._local(e.type, ...args)
 		}))
 
@@ -272,6 +275,19 @@ class SalleSocket {
 			}))
 			this._nettoyerAnciensEvenements(salle).catch(() => {})
 		}
+	}
+
+	// The Playroom no longer exists: stop listening and stop restoring presence in it.
+	_quitterSalleSupprimee () {
+		if (this.connexion) {
+			onDisconnect(ref(db, cheminSalle(this.salle, 'presence', this.uid, this.connexion))).cancel().catch(() => {})
+		}
+		// Unsubscribe after the current event has been handled.
+		setTimeout(() => {
+			this._arreterEcoute()
+			this.salle = ''
+			this.proprietaire = ''
+		}, 0)
 	}
 
 	_arreterEcoute () {
@@ -644,6 +660,20 @@ class SalleSocket {
 		if (r.absent) return this._local('erreursalle')
 		if (!r.ecrire) return
 		await this._diffuserATous('reponsecomptabilisee', { identifiant: identifiant, type: type, points: points, repondant: r.repondant, indexQuestion: indexQuestion, ouverture: ouverture })
+	}
+
+	// Deletes the Playroom and everything in it, after telling the Players.
+	async _supprimersalle () {
+		const salle = this.salle
+		await this._diffuserAuxAutres('sallesupprimee')
+		if (this.connexion) {
+			await onDisconnect(ref(db, cheminSalle(salle, 'presence', this.uid, this.connexion))).cancel().catch(() => {})
+		}
+		this._arreterEcoute()
+		await remove(ref(db, 'salles/' + salle))
+		this.salle = ''
+		this.proprietaire = ''
+		this._local('sallesupprimee')
 	}
 
 	async _score (d) {

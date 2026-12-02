@@ -159,7 +159,7 @@
 				</div>
 			</header>
 
-			<div id="conteneur" tabindex="-1" class="ascenseur">
+			<div id="conteneur" tabindex="-1" class="ascenseur avec-footer">
 				<div class="section">
 					<div class="informations">
 						<span>{{ $t('telechargerResultats') }}</span>
@@ -200,6 +200,12 @@
 					<span class="vide" v-else>{{ $t('aucunParticipant') }}</span>
 				</div>
 			</div>
+
+			<footer>
+				<div class="section">
+					<button type="button" class="bouton danger" :disabled="disabled" @click="afficherModaleSuppression">{{ $t('supprimerSalle') }}</button>
+				</div>
+			</footer>
 		</div>
 
 		<div id="salle" v-else>
@@ -473,6 +479,25 @@
 						<div class="actions">
 							<button type="button" class="bouton" :disabled="disabledModale" @click="fermerModale">{{ $t('non') }}</button>
 							<button type="button" class="bouton" :disabled="disabledModale" @click="fermer">{{ $t('oui') }}</button>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<div class="conteneur-modale" v-if="modale === 'suppression'">
+			<div id="modale-suppression" class="modale" role="alertdialog" aria-modal="true" aria-labelledby="titre-suppression" aria-describedby="texte-suppression">
+				<header>
+					<h2 id="titre-suppression" class="titre">{{ $t('supprimerSalle') }}</h2>
+					<button type="button" class="fermer" :disabled="disabledModale" :title="$t('fermer')" :aria-label="$t('fermer')" @click="fermerModale"><i class="material-icons" aria-hidden="true">close</i></button>
+				</header>
+				<div class="conteneur">
+					<div class="contenu">
+						<p id="texte-suppression">{{ $t('confirmationSupprimerSalle') }}</p>
+						<button type="button" class="lien-telecharger" :disabled="disabledModale" @click="exporter"><i class="material-icons" aria-hidden="true">get_app</i> {{ $t('telechargerAvant') }}</button>
+						<div class="actions">
+							<button type="button" class="bouton secondaire" :disabled="disabledModale" @click="fermerModale">{{ $t('annuler') }}</button>
+							<button type="button" class="bouton danger" :disabled="disabledModale" @click="supprimerSalle">{{ $t('supprimer') }}</button>
 						</div>
 					</div>
 				</div>
@@ -1272,6 +1297,18 @@ export default {
 				document.body.focus()
 			})
 		},
+		afficherModaleSuppression () {
+			this.elementPrecedent = (document.activeElement || document.body)
+			this.modale = 'suppression'
+			this.$nextTick(() => {
+				document.querySelector('#modale-suppression .secondaire')?.focus()
+			})
+		},
+		supprimerSalle () {
+			this.modale = ''
+			this.chargement = true
+			this.$socket.emit('supprimersalle', this.salle)
+		},
 		afficherModaleConfirmation () {
 			this.elementPrecedent = (document.activeElement || document.body)
 			this.modale = 'confirmation'
@@ -1467,7 +1504,7 @@ export default {
 		gererClavier (event) {
 			if (event.key === 'Escape' && this.message !== '') {
 				this.fermerMessage()
-			} else if (event.key === 'Escape' && (this.modale === 'titre' || this.modale === 'langues' || this.modale === 'code-qr' || this.modale === 'score' || this.modale === 'nom-groupe' || this.modale === 'confirmation')) {
+			} else if (event.key === 'Escape' && (this.modale === 'titre' || this.modale === 'suppression' || this.modale === 'langues' || this.modale === 'code-qr' || this.modale === 'score' || this.modale === 'nom-groupe' || this.modale === 'confirmation')) {
 				this.fermerModale()
 			} else if (event.key === 'Tab') {
 				if (this.message !== '') {
@@ -1564,6 +1601,10 @@ export default {
 					}
 				})
 				this.utilisateurs = utilisateurs
+			})
+
+			this.$socket.on('sallesupprimee', () => {
+				window.location.replace(this.hote + '/')
 			})
 
 			this.$socket.on('question', (indexQuestion) => {
@@ -2256,6 +2297,39 @@ h3.bannis {
 
 #modale-utilisateur .bouton {
 	width: calc(50% - 10px);
+}
+
+#modale-suppression p {
+	font-size: 16px;
+	line-height: 1.5;
+	margin-bottom: 16px;
+}
+
+#modale-suppression .lien-telecharger {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin-bottom: 20px;
+	color: var(--text);
+	font-size: 15px;
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+	cursor: pointer;
+}
+
+#modale-suppression .lien-telecharger i {
+	font-size: 20px;
+	text-decoration: none;
+}
+
+.modale .conteneur .bouton.secondaire {
+	color: var(--text);
+	background: var(--raised);
+	border-color: var(--line-strong);
+}
+
+.modale .conteneur .bouton.secondaire:hover {
+	background: var(--raised-hover);
 }
 
 #modale-utilisateur .chrono {

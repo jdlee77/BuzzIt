@@ -12,6 +12,14 @@ _Avoid_: Room, game, session, salle
 The person who created the Playroom, runs the questions and judges answers.
 _Avoid_: Admin, animator, animateur, owner
 
+**Closing**:
+Ending play in a Playroom: buzzers stop, and the Host and Players see the final scores. A closed Playroom still exists.
+_Avoid_: Ending, finishing, fermer
+
+**Deleting**:
+Removing a Playroom and everything in it for good, normally once it is closed and its results are downloaded.
+_Avoid_: Closing, archiving, shutting down
+
 **Player**:
 A person taking part in a Playroom from their own device.
 _Avoid_: Participant, user, joueur, contestant

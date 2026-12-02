@@ -154,5 +154,12 @@
 	"ouvertureTardive": "später Start",
 	"ouvertureTardiveAide": "Dieses Telefon hat die Freigabe zu spät erhalten, daher zählt seine Zeit ab dem Aufleuchten seines Buzzers.",
 	"connexionInstable": "instabil",
-	"connexionInstableAide": "Die Uhr dieses Telefons ließ sich nicht genau synchronisieren, daher ist sein Abstand weniger sicher."
+	"connexionInstableAide": "Die Uhr dieses Telefons ließ sich nicht genau synchronisieren, daher ist sein Abstand weniger sicher.",
+	"supprimerSalle": "Raum löschen",
+	"confirmationSupprimerSalle": "Diesen Raum endgültig löschen? Noch verbundene Teilnehmende werden hinausgeleitet, und Punktestände und Antworten werden gelöscht. Das kann nicht rückgängig gemacht werden.",
+	"telechargerAvant": "Zuerst die Ergebnisse herunterladen",
+	"annuler": "Abbrechen",
+	"supprimer": "Löschen",
+	"salleSupprimee": "Die Spielleitung hat diesen Raum gelöscht.",
+	"retourAccueil": "Zur Startseite"
 }

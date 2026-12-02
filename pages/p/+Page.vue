@@ -55,7 +55,11 @@
 						<div class="information" v-else-if="statut === 'ferme'">
 							{{ $t('sallePlusOuverte') }}
 						</div>
-						<div class="points">
+						<div class="information" v-else-if="statut === 'supprime'">
+							{{ $t('salleSupprimee') }}
+							<a class="retour-accueil" :href="hote + '/'">{{ $t('retourAccueil') }}</a>
+						</div>
+						<div class="points" v-if="statut !== 'supprime'">
 							<span class="point" />
 							<span class="point" />
 							<span class="point" />
@@ -914,6 +918,19 @@ export default {
 				this.annoncer(this.$t('salleFermee'))
 			})
 
+			this.$socket.on('sallesupprimee', () => {
+				this.fermerBuzzer()
+				this.modale = ''
+				this.modaleInformations = false
+				this.statut = 'supprime'
+				this.annoncer(this.$t('salleSupprimee'))
+				try {
+					localStorage.removeItem('buzzit_profil_' + this.salle)
+				} catch {
+					// Storage unavailable: nothing to forget.
+				}
+			})
+
 			this.$socket.on('question', (indexQuestion) => {
 				this.indexQuestion = indexQuestion
 				this.reponse = false
@@ -1264,6 +1281,15 @@ footer .groupe:disabled {
 
 #conteneur.salle-fermee .point:nth-child(3) {
 	animation-delay: -0.7s;
+}
+
+.retour-accueil {
+	display: block;
+	margin-top: 16px;
+	color: var(--text);
+	font-size: 16px;
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
 }
 
 #ordre-buzz {
