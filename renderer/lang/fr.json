@@ -154,5 +154,9 @@
 	"ouvertureTardive": "départ tardif",
 	"ouvertureTardiveAide": "Ce téléphone a appris l’ouverture en retard : son temps est compté à partir de l’allumage de son buzzer.",
 	"connexionInstable": "instable",
-	"connexionInstableAide": "L’horloge de ce téléphone n’a pas pu être synchronisée précisément : son écart est moins sûr."
+	"connexionInstableAide": "L’horloge de ce téléphone n’a pas pu être synchronisée précisément : son écart est moins sûr.",
+	"salleSupprimee": "L’animateur a supprimé cette salle.",
+	"retourAccueil": "Retour à l’accueil",
+	"suppressionDans": "Les données de cette salle seront supprimées dans {temps}.",
+	"telechargerSiBesoin": "Téléchargez les résultats si vous souhaitez les conserver."
 }

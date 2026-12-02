@@ -33,6 +33,12 @@ The Winner is the Player who physically pressed first, not whose Buzz reached th
 
 `tests/e2e/latence.cjs` checks this with simulated slow connections and wrong device clocks.
 
+## Automatic cleanup
+
+When the Host closes a Playroom, everyone sees a countdown: five minutes later the Playroom and all its data are deleted, so the database doesn't fill up with old games. The Host can download the results until then.
+
+There is no server to run the timer, so whichever device is still showing the closed Playroom deletes it when the time comes. If everyone has left, the next device that took part and opens BuzzIt deletes it. The security rules let anyone delete a Playroom only once it is closed and past its deletion time. Playrooms that are never closed are not deleted.
+
 ## Requirements
 
 Node.js 22+. Java 11+ only if you run the local Firebase emulators.
