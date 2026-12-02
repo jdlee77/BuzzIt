@@ -144,5 +144,15 @@
 	"sessionAnimateur": "Ya estás animando una sala en este navegador. Para participar, usa una ventana de navegación privada u otro navegador.",
 	"modifierNomGroupe": "Modificar el nombre del grupo",
 	"afficherGroupe": "Mostrar mi grupo",
-	"classementGroupes": "Clasificación de los grupos"
+	"classementGroupes": "Clasificación de los grupos",
+	"buzze": "¡Pulsado! {temps} s",
+	"ordreBuzz": "Orden de pulsación",
+	"tempsReaction": "{temps} s tras la apertura",
+	"avanceSur": "por delante de {nom} por {ecart} s",
+	"seulBuzz": "única pulsación",
+	"appelSerre": "Muy reñido",
+	"ouvertureTardive": "inicio tardío",
+	"ouvertureTardiveAide": "Este teléfono recibió la apertura tarde, así que su tiempo se cuenta desde que se encendió su pulsador.",
+	"connexionInstable": "inestable",
+	"connexionInstableAide": "El reloj de este teléfono no se pudo sincronizar con precisión, así que su margen es menos fiable."
 }

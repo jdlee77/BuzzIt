@@ -1,6 +1,6 @@
 {
 	"plusDeProjets": "Autres projets",
-	"slogan": "<strong>BuzzIt<\/strong> permet de <strong>créer une salle de jeu virtuelle<\/strong> autour d'un buzzer connecté.",
+	"slogan": "<strong>BuzzIt</strong> permet de <strong>créer une salle de jeu virtuelle</strong> autour d'un buzzer connecté.",
 	"creerSalleJeu": "Créer une salle de jeu",
 	"titre": "Titre",
 	"mentionsLegales": "Mentions légales",
@@ -144,5 +144,15 @@
 	"sessionAnimateur": "Vous animez déjà une salle dans ce navigateur. Pour participer, utilisez une fenêtre de navigation privée ou un autre navigateur.",
 	"modifierNomGroupe": "Modifier le nom du groupe",
 	"afficherGroupe": "Afficher mon groupe",
-	"classementGroupes": "Classement des groupes"
+	"classementGroupes": "Classement des groupes",
+	"buzze": "Buzz ! {temps} s",
+	"ordreBuzz": "Ordre des buzz",
+	"tempsReaction": "{temps} s après l’ouverture",
+	"avanceSur": "devant {nom} de {ecart} s",
+	"seulBuzz": "seul buzz",
+	"appelSerre": "Très serré",
+	"ouvertureTardive": "départ tardif",
+	"ouvertureTardiveAide": "Ce téléphone a appris l’ouverture en retard : son temps est compté à partir de l’allumage de son buzzer.",
+	"connexionInstable": "instable",
+	"connexionInstableAide": "L’horloge de ce téléphone n’a pas pu être synchronisée précisément : son écart est moins sûr."
 }

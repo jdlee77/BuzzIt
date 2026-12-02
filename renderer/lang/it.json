@@ -144,5 +144,15 @@
 	"sessionAnimateur": "Stai già animando una stanza in questo browser. Per partecipare, usa una finestra di navigazione privata o un altro browser.",
 	"modifierNomGroupe": "Modifica il nome del gruppo",
 	"afficherGroupe": "Mostra il mio gruppo",
-	"classementGroupes": "Classifica dei gruppi"
+	"classementGroupes": "Classifica dei gruppi",
+	"buzze": "Premuto! {temps} s",
+	"ordreBuzz": "Ordine dei buzz",
+	"tempsReaction": "{temps} s dopo l’apertura",
+	"avanceSur": "davanti a {nom} di {ecart} s",
+	"seulBuzz": "unico buzz",
+	"appelSerre": "Testa a testa",
+	"ouvertureTardive": "partenza in ritardo",
+	"ouvertureTardiveAide": "Questo telefono ha ricevuto l’apertura in ritardo, quindi il suo tempo parte da quando il pulsante si è acceso.",
+	"connexionInstable": "instabile",
+	"connexionInstableAide": "L’orologio di questo telefono non è stato sincronizzato con precisione, quindi il suo margine è meno sicuro."
 }

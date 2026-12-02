@@ -29,6 +29,7 @@ jobs:
           java-version: 21
       - run: npm ci
       - run: npm run lint
+      - run: npm run test:unitaires
       - run: npm run test:regles
 
   build:

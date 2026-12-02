@@ -22,6 +22,17 @@ BuzzIt is a static site: GitHub Pages serves the HTML, CSS and JavaScript, and t
 - `database.rules.json` enforces who may do what: only the host changes the room, players can only buzz and announce their own name, and written answers are visible only to the host and their author.
 - Pages use `#/` URLs (`#/c/<room>` for the host, `#/p/<room>` for players), so they work on GitHub Pages without server rewrites.
 
+## How buzzer timing works
+
+The Winner is the Player who physically pressed first, not whose Buzz reached the Host first (see [docs/adr/0001](docs/adr/0001-judge-buzzes-by-press-time.md) and the glossary in [CONTEXT.md](CONTEXT.md)).
+
+- Every device keeps a **Shared clock**: it measures its offset from the database server's clock with quick round trips and keeps the most precise one.
+- **Let's go!** schedules the Buzzer opening half a second ahead on the Shared clock, so every buzzer lights up at the same moment whatever its connection. A phone that hears about it too late opens at once and counts its press from there (shown as "late start").
+- Each Buzz carries its **Press time**. Half a second after the first Buzz arrives, the earliest Press time wins. A Buzz that arrives later than that cannot win.
+- The Host sees the margin over the runner-up, marked as a close call when the clocks can't tell them apart, and everyone sees the Buzz order.
+
+`tests/e2e/latence.cjs` checks this with simulated slow connections and wrong device clocks.
+
 ## Requirements
 
 Node.js 22+. Java 11+ only if you run the local Firebase emulators.

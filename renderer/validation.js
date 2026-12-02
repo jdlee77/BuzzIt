@@ -122,3 +122,29 @@ export const analyserJSON = (texte, valeurParDefaut) => {
 		return valeurParDefaut
 	}
 }
+
+// A Buzzer opening must be a Shared-clock time close to now (it is scheduled a moment ahead).
+export const verifierOuverture = (ouverture, maintenant) => {
+	return Number.isFinite(ouverture) && Math.abs(ouverture - maintenant) <= 60000
+}
+
+// Buzz order: the question's Buzzes by Press time, as judged by the Host.
+export const normaliserOrdre = (ordre) => {
+	if (!Array.isArray(ordre) || ordre.length > nombreMaxUtilisateurs) return null
+	const resultat = []
+	for (const entree of ordre) {
+		if (!entree || !verifierIdentifiant(entree.identifiant) || !verifierChaine(entree.repondant, longueurMaxIdentifiant)) return null
+		const ecart = Math.round(Number(entree.ecart))
+		const temps = Math.round(Number(entree.temps))
+		if (!Number.isFinite(ecart) || !Number.isFinite(temps) || ecart < 0 || Math.abs(temps) > 600000) return null
+		resultat.push({
+			identifiant: entree.identifiant,
+			repondant: entree.repondant,
+			ecart: ecart,
+			temps: temps,
+			tardif: entree.tardif === true,
+			instable: entree.instable === true
+		})
+	}
+	return resultat
+}

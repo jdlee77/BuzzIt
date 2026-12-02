@@ -29,10 +29,20 @@
 				<div id="conteneur" tabindex="-1" class="ascenseur avec-footer" v-if="statut === 'ouvert'">
 					<div id="conteneur-buzzer">
 						<div id="base">
-							<button type="button" id="buzzer" :class="{'desactive': reponse === false || premiereReponse !== '' || identifiantJoueur === '' || reponses[indexQuestion].includes(identifiantJoueur)}" :disabled="disabled" :title="$t('appuyerBuzzer')" :aria-label="$t('appuyerBuzzer')" :aria-describedby="modeGroupes && !monGroupe ? 'information-groupe' : null" @click="envoyerReponse"></button>
+							<button type="button" id="buzzer" :class="{'desactive': reponse === false || !buzzerOuvert || premiereReponse !== '' || identifiantJoueur === '' || reponses[indexQuestion].includes(identifiantJoueur)}" :disabled="disabled" :title="$t('appuyerBuzzer')" :aria-label="$t('appuyerBuzzer')" :aria-describedby="modeGroupes && !monGroupe ? 'information-groupe' : null" @click="envoyerReponse"></button>
 						</div>
 					</div>
 					<p id="information-groupe" class="information-groupe" v-if="modeGroupes && !monGroupe">{{ $t('aucunGroupeParticipant') }}</p>
+					<section id="ordre-buzz" v-if="ordreBuzz.length > 0" :aria-label="$t('ordreBuzz')">
+						<h2>{{ $t('ordreBuzz') }}</h2>
+						<ol>
+							<li v-for="(entree, index) in ordreBuzz" :key="'ordre_' + entree.identifiant" :class="{ moi: entree.repondant === identifiant }">
+								<span class="rang">{{ index + 1 }}</span>
+								<span class="nom">{{ nomDansOrdre(entree) }}</span>
+								<span class="temps">{{ index === 0 ? formaterSecondes(entree.temps) + ' s' : '+' + formaterSecondes(entree.ecart) + ' s' }}</span>
+							</li>
+						</ol>
+					</section>
 				</div>
 			</Transition>
 
@@ -177,6 +187,8 @@ import ChargementPage from '#root/components/chargement-page.vue'
 import Chargement from '#root/components/chargement.vue'
 import Message from '#root/components/message.vue'
 import Notification from '#root/components/notification.vue'
+import { maintenant, incertitude } from '#root/renderer/horloge.js'
+import { formaterSecondes } from '#root/renderer/buzz.js'
 
 export default {
 	name: 'BuzzItParticiper',
@@ -223,6 +235,12 @@ export default {
 			progression: 0,
 			score: 0,
 			reponse: false,
+			ouverture: 0,
+			buzzerOuvert: false,
+			ouvertureLocale: 0,
+			ouvertureTardive: false,
+			chronoOuverture: null,
+			ordreBuzz: [],
 			premiereReponse: '',
 			repondant: '',
 			modeGroupes: false,
@@ -350,10 +368,9 @@ export default {
 			this.modale = 'question'
 		} else if (this.donnees.statutQuestion === 'reponses') {
 			this.reponse = true
-			this.$nextTick(() => {
-				document.querySelector('#buzzer')?.focus()
-			})
+			this.planifierOuverture(Number(this.donnees.ouverture) || 0)
 		}
+		this.ordreBuzz = Array.isArray(this.donnees.ordreBuzz) ? this.donnees.ordreBuzz : []
 
 		if (this.reponse && this.participantRepondant) {
 			this.modale = 'reponse'
@@ -403,6 +420,7 @@ export default {
 		}
 		clearTimeout(this.chronoAnnonce)
 		clearTimeout(this.chronoSonReponse)
+		clearTimeout(this.chronoOuverture)
 		document.removeEventListener('keydown', this.gererClavier, false)
 		document.body.removeEventListener('touchstart', this.initialiserVerrouVeilleAudio, false)
 		document.body.removeEventListener('click', this.initialiserVerrouVeilleAudio, false)
@@ -585,7 +603,7 @@ export default {
 			}
 		},
 		envoyerReponse () {
-			if (this.reponse === true && this.premiereReponse === '' && this.identifiantJoueur !== '' && this.reponses[this.indexQuestion].includes(this.identifiantJoueur) === false) {
+			if (this.reponse === true && this.buzzerOuvert && this.premiereReponse === '' && this.identifiantJoueur !== '' && this.reponses[this.indexQuestion].includes(this.identifiantJoueur) === false) {
 				this.chargement = true
 				const chemin = this.cheminSon('sonBuzzer', this.options.sonBuzzer)
 				if (this.audioActive && chemin !== '') {
@@ -596,9 +614,45 @@ export default {
 					this.audioBuzzer.src = chemin
 					this.audioBuzzer.play().catch(() => {})
 				}
-				const date = new Date().getTime()
-				this.$socket.emit('reponse', { salle: this.salle, identifiant: this.identifiant, date: date })
+				const instant = maintenant()
+				const pression = this.ouvertureTardive ? this.ouverture + (instant - this.ouvertureLocale) : instant
+				this.notification = this.$t('buzze', { temps: formaterSecondes(pression - this.ouverture) })
+				this.$socket.emit('reponse', { salle: this.salle, identifiant: this.identifiant, pression: Math.round(pression), tardif: this.ouvertureTardive, incertitude: incertitude() })
 			}
+		},
+		// Light the buzzer up at the scheduled Shared-clock moment. If this phone heard about it too
+		// late, open now and count Press time from here (a Late opening).
+		planifierOuverture (ouverture) {
+			this.fermerBuzzer()
+			this.ouverture = ouverture > 0 ? ouverture : maintenant()
+			const ouvrir = () => {
+				this.chronoOuverture = null
+				this.ouvertureLocale = maintenant()
+				this.ouvertureTardive = this.ouvertureLocale - this.ouverture > 50
+				this.buzzerOuvert = true
+				this.$nextTick(() => {
+					document.querySelector('#buzzer')?.focus()
+				})
+			}
+			const attente = this.ouverture - maintenant()
+			if (attente > 0) {
+				this.chronoOuverture = setTimeout(ouvrir, attente)
+			} else {
+				ouvrir()
+			}
+		},
+		fermerBuzzer () {
+			clearTimeout(this.chronoOuverture)
+			this.chronoOuverture = null
+			this.buzzerOuvert = false
+			this.ouvertureTardive = false
+		},
+		nomDansOrdre (entree) {
+			if (this.modeGroupes) return this.groupes.find((groupe) => groupe.identifiant === entree.identifiant)?.nom || '?'
+			return this.definirNomParticipant(entree.repondant)
+		},
+		formaterSecondes (ms) {
+			return formaterSecondes(ms)
 		},
 		envoyerTexte () {
 			if (this.reponse === true && this.participantRepondant && this.reponses[this.indexQuestion].includes(this.identifiantJoueur) === true) {
@@ -666,7 +720,9 @@ export default {
 					this.modale = 'question'
 				} else if (this.donnees.statutQuestion === 'reponses') {
 					this.reponse = true
+					this.planifierOuverture(Number(this.donnees.ouverture) || 0)
 				}
+				this.ordreBuzz = Array.isArray(this.donnees.ordreBuzz) ? this.donnees.ordreBuzz : []
 				this.premiereReponse = this.donnees.premiereReponse
 				this.definirGroupes(this.donnees)
 				this.definirParticipants(this.donnees.utilisateurs || [])
@@ -861,6 +917,8 @@ export default {
 			this.$socket.on('question', (indexQuestion) => {
 				this.indexQuestion = indexQuestion
 				this.reponse = false
+				this.fermerBuzzer()
+				this.ordreBuzz = []
 				this.premiereReponse = ''
 				this.repondant = ''
 				this.texte = ''
@@ -872,12 +930,10 @@ export default {
 				this.annoncer(this.$t('question') + ' ' + (indexQuestion + 1))
 			})
 
-			this.$socket.on('reponses', () => {
+			this.$socket.on('reponses', (ouverture) => {
 				this.modale = ''
 				this.reponse = true
-				this.$nextTick(() => {
-					document.querySelector('#buzzer')?.focus()
-				})
+				this.planifierOuverture(Number(ouverture) || 0)
 			})
 
 			this.$socket.on('reponse', () => {
@@ -891,7 +947,8 @@ export default {
 				}
 			})
 
-			this.$socket.on('premierereponse', (identifiant, repondant) => {
+			this.$socket.on('premierereponse', (identifiant, repondant, ordre) => {
+				this.ordreBuzz = Array.isArray(ordre) ? ordre : []
 				this.premiereReponse = identifiant
 				this.repondant = typeof repondant === 'string' ? repondant : ''
 				this.reponses[this.indexQuestion].push(identifiant)
@@ -914,10 +971,11 @@ export default {
 				}
 			})
 
-			this.$socket.on('reponseannulee', (identifiant) => {
+			this.$socket.on('reponseannulee', (identifiant, ouverture) => {
 				const modaleReponse = this.modale === 'reponse' && this.participantRepondant
 				this.premiereReponse = ''
 				this.repondant = ''
+				if (Number(ouverture) > 0) this.planifierOuverture(Number(ouverture))
 				if (identifiant === this.identifiantJoueur) {
 					this.annoncer(this.$t('mauvaiseReponse'))
 					this.lireSon(this.cheminSon('sonMauvaiseReponse', this.options.sonMauvaiseReponse))
@@ -936,6 +994,7 @@ export default {
 				if (donnees.type === 'mauvaise-reponse') {
 					this.premiereReponse = ''
 					this.repondant = ''
+					if (Number(donnees.ouverture) > 0) this.planifierOuverture(Number(donnees.ouverture))
 				}
 				if (donnees.identifiant === this.identifiantJoueur) {
 					this.annoncer(donnees.type === 'mauvaise-reponse' ? this.$t('mauvaiseReponse') : this.$t('bonneReponse'))
@@ -1205,6 +1264,58 @@ footer .groupe:disabled {
 
 #conteneur.salle-fermee .point:nth-child(3) {
 	animation-delay: -0.7s;
+}
+
+#ordre-buzz {
+	width: min(340px, 100% - 32px);
+	margin: 28px auto 24px;
+	padding: 10px 14px;
+	border: 1px solid var(--line-strong);
+	border-radius: 12px;
+	background: var(--panel);
+	font-variant-numeric: tabular-nums;
+}
+
+#ordre-buzz h2 {
+	color: var(--muted);
+	font-size: 13px;
+	font-weight: 500;
+	margin-bottom: 4px;
+}
+
+#ordre-buzz ol {
+	list-style: none;
+}
+
+#ordre-buzz li {
+	display: flex;
+	gap: 8px;
+	padding: 4px 0;
+	font-size: 15px;
+}
+
+#ordre-buzz li + li {
+	border-top: 1px solid var(--line);
+}
+
+#ordre-buzz li.moi .nom {
+	font-weight: 600;
+}
+
+#ordre-buzz .rang {
+	color: var(--muted);
+	width: 1.2em;
+}
+
+#ordre-buzz .nom {
+	flex: 1;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+#ordre-buzz .temps {
+	color: var(--muted);
 }
 
 #conteneur-buzzer {

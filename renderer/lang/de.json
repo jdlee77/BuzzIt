@@ -144,5 +144,15 @@
 	"sessionAnimateur": "Du leitest in diesem Browser bereits einen Spielbereich. Wenn du selbst teilnehmen möchtest, öffne ein privates Browserfenster oder verwende einen anderen Browser.",
 	"modifierNomGroupe": "Gruppennamen ändern",
 	"afficherGroupe": "Meine Gruppe anzeigen",
-	"classementGroupes": "Gruppenrangliste"
+	"classementGroupes": "Gruppenrangliste",
+	"buzze": "Gebuzzert! {temps} s",
+	"ordreBuzz": "Buzzer-Reihenfolge",
+	"tempsReaction": "{temps} s nach der Freigabe",
+	"avanceSur": "vor {nom} um {ecart} s",
+	"seulBuzz": "einziger Buzz",
+	"appelSerre": "Knappe Entscheidung",
+	"ouvertureTardive": "später Start",
+	"ouvertureTardiveAide": "Dieses Telefon hat die Freigabe zu spät erhalten, daher zählt seine Zeit ab dem Aufleuchten seines Buzzers.",
+	"connexionInstable": "instabil",
+	"connexionInstableAide": "Die Uhr dieses Telefons ließ sich nicht genau synchronisieren, daher ist sein Abstand weniger sicher."
 }

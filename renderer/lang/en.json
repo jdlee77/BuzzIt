@@ -1,6 +1,6 @@
 {
 	"plusDeProjets": "More projects",
-	"slogan": "<strong>BuzzIt<\/strong> allows you to <strong>create a virtual game room<\/strong> around a connected buzzer.",
+	"slogan": "<strong>BuzzIt</strong> allows you to <strong>create a virtual game room</strong> around a connected buzzer.",
 	"creerSalleJeu": "Create a playroom",
 	"titre": "Title",
 	"mentionsLegales": "Terms of use",
@@ -144,5 +144,15 @@
 	"sessionAnimateur": "You are already hosting a room in this browser. To take part, use a private browsing window or another browser.",
 	"modifierNomGroupe": "Edit group name",
 	"afficherGroupe": "Show my group",
-	"classementGroupes": "Group ranking"
+	"classementGroupes": "Group ranking",
+	"buzze": "Buzzed! {temps} s",
+	"ordreBuzz": "Buzz order",
+	"tempsReaction": "{temps} s after opening",
+	"avanceSur": "ahead of {nom} by {ecart} s",
+	"seulBuzz": "only buzz",
+	"appelSerre": "Close call",
+	"ouvertureTardive": "late start",
+	"ouvertureTardiveAide": "This phone heard about the opening late, so its time is counted from when its buzzer lit up.",
+	"connexionInstable": "unstable",
+	"connexionInstableAide": "This phone's clock could not be synchronized precisely, so its margin is less certain."
 }
