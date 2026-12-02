@@ -13,3 +13,4 @@ Players use their own phones on different networks, in the same room and over vi
 - Press times are reported by Players' devices. Play is assumed friendly: implausible Press times are rejected and checked against when the database received the Buzz, but a determined cheater is not stopped.
 - Clock agreement is only accurate to tens of milliseconds, so Margins that small are shown as Close calls and the Host may overrule them.
 - Remote Players still hear the question through their call's own delay, which the app cannot see; the scheduled opening's lead absorbs most of it.
+- Touch delay (the time a phone takes to register a touch) differs between phones and is not corrected. Nerd View's Tap test measures it, but only for display: applying it would let a player fake a slow calibration to gain a head start in every later round.

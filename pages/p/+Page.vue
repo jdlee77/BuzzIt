@@ -12,11 +12,13 @@
 					</div>
 
 					<div id="parametres" v-if="avatar === ''">
+						<span class="erreur-horloge" v-if="nerdView" :title="$t('erreurHorloge')">{{ $t('erreurHorlogeCourte', { ms: erreurHorloge }) }}</span>
 						<button type="button" id="conteneur-fx" :disabled="disabled" :title="audioActive ? $t('desactiverBruitages') : $t('activerBruitages')" :aria-label="audioActive ? $t('desactiverBruitages') : $t('activerBruitages')" @click="gererBruitages"><i class="material-icons" aria-hidden="true">{{ audioActive ? 'volume_off' : 'volume_up' }}</i></button>
 						<button type="button" :disabled="disabled" :title="$t('rechargerDonnees')" :aria-label="$t('rechargerDonnees')" @click="rechargerDonnees('notification')"><i class="material-icons" aria-hidden="true">sync</i></button>
 						<button type="button" :disabled="disabled" :title="$t('afficherParametres')" :aria-label="$t('afficherParametres')" @click="afficherModaleParametres"><i class="material-icons" aria-hidden="true">settings</i></button>
 					</div>
 					<div id="parametres" v-else>
+						<span class="erreur-horloge" v-if="nerdView" :title="$t('erreurHorloge')">{{ $t('erreurHorlogeCourte', { ms: erreurHorloge }) }}</span>
 						<button type="button" id="conteneur-fx" :disabled="disabled" :title="audioActive ? $t('desactiverBruitages') : $t('activerBruitages')" :aria-label="audioActive ? $t('desactiverBruitages') : $t('activerBruitages')" @click="gererBruitages"><i class="material-icons" aria-hidden="true">{{ audioActive ? 'volume_off' : 'volume_up' }}</i></button>
 						<button type="button" :disabled="disabled" :title="$t('rechargerDonnees')" :aria-label="$t('rechargerDonnees')" @click="rechargerDonnees('notification')"><i class="material-icons" aria-hidden="true">sync</i></button>
 						<button type="button" :disabled="disabled" :title="$t('afficherParametres')" :aria-label="$t('afficherParametres')" @click="afficherModaleParametres"><img :src="$urlAvatar(avatar)" alt=""></button>
@@ -27,9 +29,16 @@
 
 			<Transition name="fondu">
 				<div id="conteneur" tabindex="-1" class="ascenseur avec-footer" v-if="statut === 'ouvert'">
+					<p class="essai-tap" role="status" v-if="essaiTap">
+						<template v-if="!essaiTap.termine">
+							<strong>{{ $t('consigneTap') }}</strong>
+							<span>{{ $t('chuteN', { n: Math.min(essaiTap.chutes + 1, chutesDemandees), total: chutesDemandees }) }}</span>
+						</template>
+						<strong v-else>{{ $t('testTapeTermine') }}</strong>
+					</p>
 					<div id="conteneur-buzzer">
 						<div id="base">
-							<button type="button" id="buzzer" :class="{'desactive': reponse === false || !buzzerOuvert || premiereReponse !== '' || identifiantJoueur === '' || reponses[indexQuestion].includes(identifiantJoueur)}" :disabled="disabled" :title="$t('appuyerBuzzer')" :aria-label="$t('appuyerBuzzer')" :aria-describedby="modeGroupes && !monGroupe ? 'information-groupe' : null" @click="envoyerReponse"></button>
+							<button type="button" id="buzzer" :class="essaiTap && !essaiTap.termine ? 'test' : {'desactive': reponse === false || !buzzerOuvert || premiereReponse !== '' || identifiantJoueur === '' || reponses[indexQuestion].includes(identifiantJoueur)}" :disabled="disabled" :title="$t('appuyerBuzzer')" :aria-label="$t('appuyerBuzzer')" :aria-describedby="modeGroupes && !monGroupe ? 'information-groupe' : null" @click="envoyerReponse"></button>
 						</div>
 					</div>
 					<p id="information-groupe" class="information-groupe" v-if="modeGroupes && !monGroupe">{{ $t('aucunGroupeParticipant') }}</p>
@@ -39,10 +48,11 @@
 							<li v-for="(entree, index) in ordreBuzz" :key="'ordre_' + entree.identifiant" :class="{ moi: entree.repondant === identifiant }">
 								<span class="rang">{{ index + 1 }}</span>
 								<span class="nom">{{ nomDansOrdre(entree) }}</span>
-								<span class="temps">{{ index === 0 ? formaterSecondes(entree.temps) + ' s' : '+' + formaterSecondes(entree.ecart) + ' s' }}</span>
+								<span class="temps">{{ index === 0 ? formaterSecondes(entree.temps) + ' s' : '+' + formaterSecondes(entree.ecart) + ' s' }}<span class="brut" v-if="nerdView"> ({{ index === 0 ? entree.temps : '+' + entree.ecart }} ms)</span></span>
 							</li>
 						</ol>
 					</section>
+					<NerdView v-if="nerdView" :salle="salle" :identifiant="identifiant" :animateur="false" :statut-question="donnees.statutQuestion || ''" :nom-de="nomPourNerdView" />
 				</div>
 			</Transition>
 
@@ -72,6 +82,7 @@
 			<Transition name="fondu">
 				<footer v-if="statut === 'ouvert'">
 					<div class="section">
+						<button type="button" class="nerd-view" :class="{ active: nerdView }" :aria-pressed="nerdView ? 'true' : 'false'" :title="nerdView ? $t('desactiverNerdView') : $t('activerNerdView')" @click="basculerNerdView">{{ $t('nerdView') }}</button>
 						<button type="button" class="groupe" :disabled="disabled" :title="$t('afficherGroupe')" :aria-label="$t('afficherGroupe') + ' ' + monGroupe.nom" @click="afficherModaleGroupe" v-if="monGroupe"><i class="material-icons" aria-hidden="true">groups</i><span>{{ monGroupe.nom }}</span></button>
 						<span class="score">{{ $t('score') }} {{ score }}</span>
 					</div>
@@ -192,13 +203,18 @@ import ChargementPage from '#root/components/chargement-page.vue'
 import Chargement from '#root/components/chargement.vue'
 import Message from '#root/components/message.vue'
 import Notification from '#root/components/notification.vue'
-import { maintenant, incertitude } from '#root/renderer/horloge.js'
+import NerdView from '#root/components/nerd-view.vue'
+import { maintenant, incertitude, abonnerHorloge } from '#root/renderer/horloge.js'
+import { executerFlash, preparerAudio } from '#root/renderer/essais.js'
+import { lireNerdView, ecrireNerdView } from '#root/renderer/nerd-view.js'
+import { chutesDemandees, dedoublonnerTaps } from '#root/renderer/mesures.js'
 import { formaterSecondes } from '#root/renderer/buzz.js'
 import { supprimerSalleExpiree, oublierSalle, formaterCompteARebours } from '#root/renderer/nettoyage.js'
 
 export default {
 	name: 'BuzzItParticiper',
 	components: {
+		NerdView,
 		ChargementPage,
 		Chargement,
 		Message,
@@ -247,6 +263,10 @@ export default {
 			ouvertureTardive: false,
 			chronoOuverture: null,
 			ordreBuzz: [],
+			nerdView: lireNerdView(),
+			erreurHorloge: incertitude(),
+			essaiTap: null,
+			chutesDemandees,
 			suppression: Number(this.$pageContext.pageProps.suppression) || 0,
 			instant: 0,
 			chronoSuppression: null,
@@ -374,6 +394,10 @@ export default {
 		document.getElementsByTagName('html')[0].setAttribute('lang', this.langue)
 		if (this.statut === 'ferme') this.demarrerCompteARebours()
 		if (this.sessionAnimateur) return
+		this.arreterSuiviHorloge = abonnerHorloge((etat) => {
+			this.erreurHorloge = etat.incertitude
+		})
+		document.addEventListener('pointerdown', preparerAudio, { once: true })
 		if (this.statut === '' || this.nom === '' || this.avatar === '') {
 			this.afficherModaleInformations()
 		}
@@ -436,6 +460,7 @@ export default {
 		clearTimeout(this.chronoSonReponse)
 		clearTimeout(this.chronoOuverture)
 		clearInterval(this.chronoSuppression)
+		this.arreterSuiviHorloge?.()
 		document.removeEventListener('keydown', this.gererClavier, false)
 		document.body.removeEventListener('touchstart', this.initialiserVerrouVeilleAudio, false)
 		document.body.removeEventListener('click', this.initialiserVerrouVeilleAudio, false)
@@ -618,6 +643,7 @@ export default {
 			}
 		},
 		envoyerReponse () {
+			if (this.essaiTap) return this.enregistrerTap()
 			if (this.reponse === true && this.buzzerOuvert && this.premiereReponse === '' && this.identifiantJoueur !== '' && this.reponses[this.indexQuestion].includes(this.identifiantJoueur) === false) {
 				this.chargement = true
 				const chemin = this.cheminSon('sonBuzzer', this.options.sonBuzzer)
@@ -645,6 +671,8 @@ export default {
 				this.ouvertureLocale = maintenant()
 				this.ouvertureTardive = this.ouvertureLocale - this.ouverture > 50
 				this.buzzerOuvert = true
+				// Nerd View: every phone reports when its buzzer actually lit up.
+				this.$socket.signalerAllumage(this.ouverture, this.ouvertureLocale, this.ouvertureTardive, incertitude())
 				this.$nextTick(() => {
 					document.querySelector('#buzzer')?.focus()
 				})
@@ -675,6 +703,23 @@ export default {
 			}
 			tic()
 			this.chronoSuppression = setInterval(tic, 1000)
+		},
+		// Tap test: a press of the buzzer is a timing sample, never a buzz.
+		enregistrerTap () {
+			const essai = this.essaiTap
+			if (!essai || essai.termine) return
+			essai.taps.push(Math.round(maintenant()))
+			essai.chutes = dedoublonnerTaps(essai.taps).length
+			if (essai.chutes >= chutesDemandees) essai.termine = true
+			this.$socket.envoyerResultatEssai(essai.id, { taps: essai.taps.slice(-40) })
+		},
+		basculerNerdView () {
+			this.nerdView = !this.nerdView
+			ecrireNerdView(this.nerdView)
+		},
+		nomPourNerdView (uid) {
+			const nom = this.definirNomParticipant(uid)
+			return nom === '?' ? '' : nom
 		},
 		fermerBuzzer () {
 			clearTimeout(this.chronoOuverture)
@@ -985,6 +1030,19 @@ export default {
 
 			this.$socket.on('reponse', () => {
 				this.chargement = false
+			})
+
+			this.$socket.on('essai', (essai) => {
+				if (essai?.type === 'flash' && Number(essai.moment) > 0) {
+					executerFlash(Number(essai.moment), this.audioActive).then((resultat) => this.$socket.envoyerResultatEssai(essai.id, resultat))
+				} else if (essai?.type === 'tape' && typeof essai.id === 'string') {
+					this.essaiTap = { id: essai.id, taps: [], chutes: 0, termine: false }
+					this.annoncer(this.$t('consigneTap'))
+				}
+			})
+
+			this.$socket.on('finessai', (id) => {
+				if (this.essaiTap && this.essaiTap.id === id) this.essaiTap = null
 			})
 
 			this.$socket.on('texte', (donnees) => {
@@ -1427,6 +1485,35 @@ footer .groupe:disabled {
 #buzzer:active {
     top: 0.5rem;
     box-shadow: inset 0px 2px 0px #a8a8a8;
+}
+
+#buzzer.test {
+	background-image: linear-gradient(to top, #ffb020 0%, var(--amber) 57%);
+}
+
+.essai-tap {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	width: min(420px, 100% - 32px);
+	margin: 24px auto 0;
+	padding: 10px 14px;
+	border: 1px solid var(--amber);
+	border-radius: 12px;
+	color: var(--text);
+	font-size: 15px;
+	text-align: center;
+	font-variant-numeric: tabular-nums;
+}
+
+.essai-tap span {
+	color: var(--amber);
+}
+
+#salle footer .nerd-view,
+#salle footer .score {
+	margin-right: auto;
 }
 
 #buzzer.desactive {

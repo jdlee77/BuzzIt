@@ -107,6 +107,86 @@
               ".validate": false
             }
           }
+        },
+        "diagnostics": {
+          ".read": "auth != null",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('salles').child($salle).child('proprietaire').exists()",
+            ".validate": "newData.hasChildren(['nom', 'allerRetour', 'incertitude', 'decalage', 't'])",
+            "nom": {
+              ".validate": "newData.isString() && newData.val().length <= 100"
+            },
+            "animateur": {
+              ".validate": "newData.isBoolean()"
+            },
+            "allerRetour": {
+              ".validate": "newData.isNumber()"
+            },
+            "incertitude": {
+              ".validate": "newData.isNumber()"
+            },
+            "decalage": {
+              ".validate": "newData.isNumber()"
+            },
+            "t": {
+              ".validate": "newData.val() === now"
+            },
+            "$autre": {
+              ".validate": false
+            }
+          }
+        },
+        "manches": {
+          ".read": "auth != null",
+          "$ouverture": {
+            ".validate": "$ouverture.matches(/^[0-9]{13}$/)",
+            "question": {
+              ".validate": "newData.isNumber()"
+            },
+            "gagnant": {
+              ".validate": "newData.isString() && newData.val().length <= 50"
+            },
+            "buzzs": {
+              "$id": {
+                ".validate": "newData.isString() && newData.val().length <= 600"
+              }
+            },
+            "allumages": {
+              "$uid": {
+                ".write": "auth != null && auth.uid === $uid && root.child('salles').child($salle).child('proprietaire').exists()",
+                ".validate": "newData.isString() && newData.val().length <= 300"
+              }
+            },
+            "$autre": {
+              ".validate": false
+            }
+          }
+        },
+        "essais": {
+          ".read": "auth != null",
+          "$id": {
+            "type": {
+              ".validate": "newData.val() === 'flash' || newData.val() === 'tape'"
+            },
+            "debut": {
+              ".validate": "newData.isNumber()"
+            },
+            "moment": {
+              ".validate": "newData.isNumber()"
+            },
+            "fin": {
+              ".validate": "newData.isNumber()"
+            },
+            "resultats": {
+              "$uid": {
+                ".write": "auth != null && auth.uid === $uid && root.child('salles').child($salle).child('proprietaire').exists() && root.child('salles').child($salle).child('essais').child($id).child('type').exists()",
+                ".validate": "newData.isString() && newData.val().length <= 2000"
+              }
+            },
+            "$autre": {
+              ".validate": false
+            }
+          }
         }
       }
     },

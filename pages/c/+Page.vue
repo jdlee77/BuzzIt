@@ -218,6 +218,7 @@
 					</div>
 
 					<div id="boutons">
+						<span class="erreur-horloge" v-if="nerdView" :title="$t('erreurHorloge')">{{ $t('erreurHorlogeCourte', { ms: erreurHorloge }) }}</span>
 						<button type="button" id="conteneur-fx" :disabled="disabled" :title="audioActive ? $t('desactiverBruitages') : $t('activerBruitages')" :aria-label="audioActive ? $t('desactiverBruitages') : $t('activerBruitages')" @click="gererBruitages" v-if="options.sonBuzzer !== 'aucun'"><i class="material-icons" aria-hidden="true">{{ audioActive ? 'volume_off' : 'volume_up' }}</i></button>
 						<button type="button" class="recharger" :disabled="disabled" :title="$t('rechargerDonnees')" :aria-label="$t('rechargerDonnees')" @click="rechargerDonnees('notification')"><i class="material-icons" aria-hidden="true">sync</i></button>
 						<button type="button" class="langues" :disabled="disabled" :title="$t('modifierLangue')" :aria-label="$t('modifierLangue')" @click="afficherModaleLangues"><i class="material-icons" aria-hidden="true">language</i></button>
@@ -225,7 +226,7 @@
 				</div>
 			</header>
 
-			<div id="conteneur" tabindex="-1" class="ascenseur avec-footer">
+			<div id="conteneur" tabindex="-1" class="ascenseur avec-footer" :class="{ 'avec-nerd-view': nerdView }">
 				<Groupes v-if="indexQuestion === -1" :definir-couleur-groupe="definirCouleurGroupe" :mode-groupes="modeGroupes" :groupes="groupes" :participants="participantsAvecNom" :utilisateurs="donnees.utilisateurs || []" :disabled="disabled" @modifier="modifierGroupes" />
 
 				<div class="section">
@@ -306,10 +307,13 @@
 						</div>
 					</div>
 				</div>
+
+				<NerdView v-if="nerdView" :salle="salle" :identifiant="identifiant" :animateur="true" :statut-question="statutQuestion" :nom-de="nomPourNerdView" />
 			</div>
 
 			<footer>
 				<div class="section">
+					<button type="button" class="nerd-view" :class="{ active: nerdView }" :aria-pressed="nerdView ? 'true' : 'false'" :title="nerdView ? $t('desactiverNerdView') : $t('activerNerdView')" @click="basculerNerdView">{{ $t('nerdView') }}</button>
 					<button type="button" class="bouton icone active" :disabled="disabled" :title="$t('desactiverClassementParScore')" :aria-label="$t('desactiverClassementParScore')" @click="classer" v-if="classement"><i class="material-icons" aria-hidden="true">equalizer</i></button>
 					<button type="button" class="bouton icone" :disabled="disabled" :title="$t('classerParScore')" :aria-label="$t('classerParScore')" @click="classer" v-else><i class="material-icons" aria-hidden="true">equalizer</i></button>
 					<button type="button" class="bouton" :disabled="disabled" @click="modifierIndexQuestion">{{ $t('nouvelleQuestion') }}</button>
@@ -380,7 +384,7 @@
 						</div>
 						<div class="chrono" v-if="ordreBuzz.length > 0">
 							<p class="marge" :class="{ serre: appelSerre(ordreBuzz) }">
-								<span>{{ $t('tempsReaction', { temps: formaterSecondes(ordreBuzz[0].temps) }) }}</span>
+								<span>{{ $t('tempsReaction', { temps: formaterSecondes(ordreBuzz[0].temps) }) }}<span class="brut" v-if="nerdView"> ({{ ordreBuzz[0].temps }} ms)</span></span>
 								<span v-if="ordreBuzz.length > 1"> · {{ $t('avanceSur', { ecart: formaterSecondes(ordreBuzz[1].ecart), nom: nomDansOrdre(ordreBuzz[1]) }) }}</span>
 								<span v-else> · {{ $t('seulBuzz') }}</span>
 								<strong v-if="appelSerre(ordreBuzz)"> · {{ $t('appelSerre') }}</strong>
@@ -393,7 +397,7 @@
 										<span v-if="entree.tardif" :title="$t('ouvertureTardiveAide')">{{ $t('ouvertureTardive') }}</span>
 										<span v-if="entree.instable" :title="$t('connexionInstableAide')">{{ $t('connexionInstable') }}</span>
 									</span>
-									<span class="temps">{{ index === 0 ? formaterSecondes(entree.temps) + ' s' : '+' + formaterSecondes(entree.ecart) + ' s' }}</span>
+									<span class="temps">{{ index === 0 ? formaterSecondes(entree.temps) + ' s' : '+' + formaterSecondes(entree.ecart) + ' s' }}<span class="brut" v-if="nerdView"> ({{ index === 0 ? entree.temps : '+' + entree.ecart }} ms)</span></span>
 								</li>
 							</ol>
 						</div>
@@ -503,7 +507,10 @@ import Chargement from '#root/components/chargement.vue'
 import Message from '#root/components/message.vue'
 import Notification from '#root/components/notification.vue'
 import Groupes from '#root/components/groupes.vue'
-import { maintenant } from '#root/renderer/horloge.js'
+import NerdView from '#root/components/nerd-view.vue'
+import { maintenant, incertitude, abonnerHorloge } from '#root/renderer/horloge.js'
+import { executerFlash, preparerAudio } from '#root/renderer/essais.js'
+import { lireNerdView, ecrireNerdView } from '#root/renderer/nerd-view.js'
 import { prochaineOuverture, fenetreCollecte, buzzPlausible, classerBuzzs, appelSerre, formaterSecondes } from '#root/renderer/buzz.js'
 import { supprimerSalleExpiree, formaterCompteARebours } from '#root/renderer/nettoyage.js'
 
@@ -534,7 +541,8 @@ export default {
 		Chargement,
 		Message,
 		Notification,
-		Groupes
+		Groupes,
+		NerdView
 	},
 	data () {
 		return {
@@ -579,6 +587,8 @@ export default {
 			buzzs: [],
 			chronoCollecte: null,
 			ordreBuzz: [],
+			nerdView: lireNerdView(),
+			erreurHorloge: incertitude(),
 			points: 1000,
 			pointsRetranches: 500,
 			reponses: [],
@@ -801,6 +811,10 @@ export default {
 			}
 		}
 		this.initialiser()
+		this.arreterSuiviHorloge = abonnerHorloge((etat) => {
+			this.erreurHorloge = etat.incertitude
+		})
+		document.addEventListener('pointerdown', preparerAudio, { once: true })
 		this.chargementPage = false
 		document.addEventListener('keydown', this.gererClavier, false)
 		this.mobile = (window.navigator.maxTouchPoints || 'ontouchstart' in document)
@@ -818,6 +832,7 @@ export default {
 		clearTimeout(this.chronoAnnonce)
 		clearTimeout(this.chronoCollecte)
 		clearInterval(this.chronoSuppression)
+		this.arreterSuiviHorloge?.()
 		this.clipboard?.destroy()
 		this.codeqr?.clear()
 		document.removeEventListener('keydown', this.gererClavier, false)
@@ -1154,10 +1169,14 @@ export default {
 			this.ouverture = ouverture
 			this.buzzs = []
 			this.ordreBuzz = []
+			if (ouverture > 0) this.$socket.enregistrerManche(ouverture, { question: this.indexQuestion })
 		},
 		// A Buzz arrived: keep it if plausible, and start the Collection window on the first one.
 		recevoirBuzz (buzz) {
-			if (buzz.salle !== this.salle || this.premiereReponse !== '' || this.statutQuestion !== 'reponses') return
+			if (buzz.salle !== this.salle) return
+			// Every buzz is logged for Nerd View's round timelines, whether it counts or not.
+			const journal = (statut) => this.$socket.enregistrerBuzz(this.ouverture, { identifiant: buzz.identifiant, repondant: buzz.identifiant, pression: Number(buzz.pression), recu: buzz.recu, tardif: buzz.tardif === true, incertitude: buzz.incertitude }, statut)
+			if (this.premiereReponse !== '' || this.statutQuestion !== 'reponses') return journal('apres')
 			if ((this.donnees.utilisateursBannis || []).includes(buzz.identifiant)) return
 			let identifiantJoueur = buzz.identifiant
 			if (this.modeGroupes) {
@@ -1167,7 +1186,8 @@ export default {
 			}
 			if (this.reponses[this.indexQuestion]?.includes(identifiantJoueur)) return
 			const candidat = { identifiant: identifiantJoueur, repondant: buzz.identifiant, pression: Number(buzz.pression), recu: buzz.recu, tardif: buzz.tardif === true, incertitude: Number(buzz.incertitude) || 0 }
-			if (!buzzPlausible(candidat, this.ouverture)) return
+			if (!buzzPlausible(candidat, this.ouverture)) return journal('rejete')
+			journal('compte')
 			this.buzzs.push(candidat)
 			if (!this.chronoCollecte) {
 				this.chronoCollecte = setTimeout(this.declarerGagnant, fenetreCollecte)
@@ -1181,6 +1201,7 @@ export default {
 			this.buzzs = []
 			this.ordreBuzz = ordre
 			const gagnant = ordre[0]
+			this.$socket.enregistrerManche(this.ouverture, { gagnant: gagnant.repondant })
 			this.elementPrecedent = (document.activeElement || document.body)
 			this.premiereReponse = gagnant.identifiant
 			this.repondant = gagnant.repondant
@@ -1195,6 +1216,14 @@ export default {
 			this.$nextTick(() => {
 				document.querySelector('#points')?.focus()
 			})
+		},
+		basculerNerdView () {
+			this.nerdView = !this.nerdView
+			ecrireNerdView(this.nerdView)
+		},
+		nomPourNerdView (uid) {
+			const nom = this.definirInfosParticipant(uid).nom
+			return nom === '?' ? '' : nom
 		},
 		nomDansOrdre (entree) {
 			if (this.modeGroupes) return this.definirNomGroupe(entree.identifiant) + ' (' + this.definirInfosParticipant(entree.repondant).nom + ')'
@@ -1637,6 +1666,11 @@ export default {
 				if (Number(ouverture) !== this.ouverture) this.preparerOuverture(Number(ouverture))
 			})
 
+			this.$socket.on('essai', (essai) => {
+				if (essai?.type === 'flash' && Number(essai.moment) > 0) {
+					executerFlash(Number(essai.moment), this.audioActive).then((resultat) => this.$socket.envoyerResultatEssai(essai.id, resultat))
+				}
+			})
 			this.$socket.on('reponse', (reponse) => {
 				this.recevoirBuzz(reponse)
 			})
