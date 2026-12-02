@@ -368,20 +368,6 @@ main {
 	background: var(--raised-hover);
 }
 
-/* Destructive actions, such as deleting a Playroom. */
-#salle footer .bouton.danger,
-.modale .conteneur .bouton.danger {
-	color: #fff;
-	background: #d93f45;
-	border-color: #d93f45;
-}
-
-#salle footer .bouton.danger:hover,
-.modale .conteneur .bouton.danger:hover {
-	color: #fff;
-	background: #e5484d;
-}
-
 #salle footer .bouton:last-child {
 	margin-right: 0;
 }

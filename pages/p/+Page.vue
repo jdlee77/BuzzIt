@@ -54,6 +54,7 @@
 						</div>
 						<div class="information" v-else-if="statut === 'ferme'">
 							{{ $t('sallePlusOuverte') }}
+							<p class="suppression-joueur" role="status" v-if="suppression > 0">{{ $t('suppressionDans', { temps: compteARebours }) }}</p>
 						</div>
 						<div class="information" v-else-if="statut === 'supprime'">
 							{{ $t('salleSupprimee') }}
@@ -193,6 +194,7 @@ import Message from '#root/components/message.vue'
 import Notification from '#root/components/notification.vue'
 import { maintenant, incertitude } from '#root/renderer/horloge.js'
 import { formaterSecondes } from '#root/renderer/buzz.js'
+import { supprimerSalleExpiree, oublierSalle, formaterCompteARebours } from '#root/renderer/nettoyage.js'
 
 export default {
 	name: 'BuzzItParticiper',
@@ -245,6 +247,10 @@ export default {
 			ouvertureTardive: false,
 			chronoOuverture: null,
 			ordreBuzz: [],
+			suppression: Number(this.$pageContext.pageProps.suppression) || 0,
+			instant: 0,
+			chronoSuppression: null,
+			suppressionLancee: false,
 			premiereReponse: '',
 			repondant: '',
 			modeGroupes: false,
@@ -288,6 +294,9 @@ export default {
 		},
 		disabledModale () {
 			return this.message === '' ? false : true
+		},
+		compteARebours () {
+			return formaterCompteARebours(this.suppression - this.instant)
 		},
 		monGroupe () {
 			if (!this.modeGroupes) return null
@@ -363,6 +372,7 @@ export default {
 	},
 	async mounted () {
 		document.getElementsByTagName('html')[0].setAttribute('lang', this.langue)
+		if (this.statut === 'ferme') this.demarrerCompteARebours()
 		if (this.sessionAnimateur) return
 		if (this.statut === '' || this.nom === '' || this.avatar === '') {
 			this.afficherModaleInformations()
@@ -425,6 +435,7 @@ export default {
 		clearTimeout(this.chronoAnnonce)
 		clearTimeout(this.chronoSonReponse)
 		clearTimeout(this.chronoOuverture)
+		clearInterval(this.chronoSuppression)
 		document.removeEventListener('keydown', this.gererClavier, false)
 		document.body.removeEventListener('touchstart', this.initialiserVerrouVeilleAudio, false)
 		document.body.removeEventListener('click', this.initialiserVerrouVeilleAudio, false)
@@ -644,6 +655,26 @@ export default {
 			} else {
 				ouvrir()
 			}
+		},
+		// Counts down to the Playroom's automatic deletion; whoever is still here when it ends deletes it.
+		demarrerCompteARebours () {
+			clearInterval(this.chronoSuppression)
+			if (!this.suppression) return
+			// Spread players out a little so they don't all delete at the same instant.
+			const decalage = Math.random() * 3000
+			const tic = () => {
+				this.instant = maintenant()
+				if (this.instant >= this.suppression + decalage && !this.suppressionLancee) {
+					this.suppressionLancee = true
+					clearInterval(this.chronoSuppression)
+					supprimerSalleExpiree(this.salle).catch(() => {
+						this.suppressionLancee = false
+						this.chronoSuppression = setInterval(tic, 2000)
+					})
+				}
+			}
+			tic()
+			this.chronoSuppression = setInterval(tic, 1000)
 		},
 		fermerBuzzer () {
 			clearTimeout(this.chronoOuverture)
@@ -913,8 +944,10 @@ export default {
 				this.annoncer(this.$t('salleOuverte'))
 			})
 
-			this.$socket.on('sallefermee', () => {
+			this.$socket.on('sallefermee', (suppression) => {
 				this.statut = 'ferme'
+				this.suppression = Number(suppression) || 0
+				this.demarrerCompteARebours()
 				this.annoncer(this.$t('salleFermee'))
 			})
 
@@ -924,11 +957,8 @@ export default {
 				this.modaleInformations = false
 				this.statut = 'supprime'
 				this.annoncer(this.$t('salleSupprimee'))
-				try {
-					localStorage.removeItem('buzzit_profil_' + this.salle)
-				} catch {
-					// Storage unavailable: nothing to forget.
-				}
+				clearInterval(this.chronoSuppression)
+				oublierSalle(this.salle)
 			})
 
 			this.$socket.on('question', (indexQuestion) => {
@@ -1281,6 +1311,14 @@ footer .groupe:disabled {
 
 #conteneur.salle-fermee .point:nth-child(3) {
 	animation-delay: -0.7s;
+}
+
+.suppression-joueur {
+	margin-top: 12px;
+	color: var(--muted);
+	font-size: 16px;
+	font-weight: 400;
+	font-variant-numeric: tabular-nums;
 }
 
 .retour-accueil {

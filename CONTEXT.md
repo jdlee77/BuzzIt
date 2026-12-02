@@ -17,8 +17,12 @@ Ending play in a Playroom: buzzers stop, and the Host and Players see the final 
 _Avoid_: Ending, finishing, fermer
 
 **Deleting**:
-Removing a Playroom and everything in it for good, normally once it is closed and its results are downloaded.
+Removing a Playroom and everything in it for good. It happens automatically a few minutes after Closing, so the Host has time to download the results.
 _Avoid_: Closing, archiving, shutting down
+
+**Deletion time**:
+The moment, set when the Host closes a Playroom, after which anyone may delete it.
+_Avoid_: Expiry, TTL
 
 **Player**:
 A person taking part in a Playroom from their own device.

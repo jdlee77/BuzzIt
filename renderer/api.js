@@ -1,10 +1,12 @@
 // Replacement for the old Express /api/* routes. Each call resolves with { data } and rejects
 // with { response: { data } }, the same shape axios gave the pages.
 
-import { ref, get, set } from 'firebase/database'
+import { ref, get, set, update } from 'firebase/database'
 import { db, obtenirUtilisateur } from './firebase'
 import { cheminSalle, salleValide } from './salle-socket'
 import * as v from './validation'
+import { maintenant } from './horloge'
+import { delaiSuppression, memoriserSalle } from './nettoyage'
 
 const erreur = (data) => {
 	const err = new Error(data)
@@ -61,7 +63,7 @@ export const recupererSalle = async (salle) => {
 	const lire = (partie) => get(ref(db, cheminSalle(salle, partie))).then((s) => s.val())
 	const proprietaire = await lire('proprietaire')
 	if (!proprietaire) throw erreur('salle_inexistante')
-	const [titre, statut, texteDonnees] = await Promise.all([lire('titre'), lire('statut'), lire('donnees')])
+	const [titre, statut, texteDonnees, suppression] = await Promise.all([lire('titre'), lire('statut'), lire('donnees'), lire('suppression')])
 	const donnees = v.analyserJSON(texteDonnees, v.donneesInitiales())
 	const animateur = proprietaire === utilisateur.uid
 	if (animateur) {
@@ -78,7 +80,7 @@ export const recupererSalle = async (salle) => {
 		}
 		donnees.textes = textes
 	}
-	return { identifiant: utilisateur.uid, animateur, titre: titre || '', statut: statut || '', donnees }
+	return { identifiant: utilisateur.uid, animateur, titre: titre || '', statut: statut || '', donnees, suppression: typeof suppression === 'number' ? suppression : 0 }
 }
 
 const verifierProprietaire = async (salle) => {
@@ -102,6 +104,7 @@ const routes = {
 			donnees: JSON.stringify(v.donneesInitiales()),
 			prive: JSON.stringify({ textes: [] })
 		})
+		memoriserSalle(salle)
 		return { salle }
 	},
 	'modifier-titre-salle': async ({ salle, titre }) => {
@@ -113,6 +116,12 @@ const routes = {
 	'modifier-statut-salle': async ({ salle, statut }) => {
 		if (!['', 'ouvert', 'ferme'].includes(statut)) throw erreur('non_autorise')
 		await verifierProprietaire(salle)
+		if (statut === 'ferme') {
+			// Closing schedules the Playroom's automatic deletion.
+			const suppression = Math.round(maintenant() + delaiSuppression)
+			await update(ref(db, 'salles/' + salle), { statut: 'ferme', suppression: suppression })
+			return { suppression }
+		}
 		await set(ref(db, cheminSalle(salle, 'statut')), statut)
 		return 'statut_modifie'
 	},

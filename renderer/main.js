@@ -11,6 +11,7 @@ import messages from './lang'
 import { SalleSocket } from './salle-socket'
 import { api, recupererSalle, lireProfil, lireLangue, preparerAvatar } from './api'
 import { langues } from './validation'
+import { nettoyerSallesExpirees } from './nettoyage'
 
 // Base URL of the app without a trailing slash, e.g. https://jdlee77.github.io/BuzzIt
 const hote = (window.location.origin + window.location.pathname).replace(/\/index\.html$/, '').replace(/\/$/, '')
@@ -73,7 +74,7 @@ const demarrer = async () => {
 		return allerA('/')
 	}
 	document.title = salleLue.titre + ' - BuzzIt'
-	const donneesSalle = { salle, titre: salleLue.titre, statut: salleLue.statut, donnees: salleLue.donnees, identifiant: salleLue.identifiant }
+	const donneesSalle = { salle, titre: salleLue.titre, statut: salleLue.statut, donnees: salleLue.donnees, identifiant: salleLue.identifiant, suppression: salleLue.suppression }
 
 	if (page === 'c') {
 		if (!salleLue.animateur) return allerA('/p/' + salle)
@@ -92,3 +93,6 @@ const demarrer = async () => {
 window.addEventListener('hashchange', () => window.location.reload())
 
 demarrer()
+
+// Delete any Playrooms this browser knows about that are past their deletion time.
+nettoyerSallesExpirees().catch(() => {})

@@ -238,6 +238,17 @@ class SalleSocket {
 			}
 		}))
 
+		// The Playroom was deleted (its status disappears): report it once and stop listening.
+		let statutVu = false
+		this.desabonnements.push(onValue(ref(db, cheminSalle(salle, 'statut')), (instantane) => {
+			if (instantane.exists()) {
+				statutVu = true
+			} else if (statutVu) {
+				this._quitterSalleSupprimee()
+				this._local('sallesupprimee')
+			}
+		}))
+
 		// Broadcast events, starting from now.
 		const evenements = query(ref(db, cheminSalle(salle, 'evenements')), orderByKey(), startAfter(debut))
 		this.desabonnements.push(onChildAdded(evenements, (instantane) => {
@@ -254,9 +265,6 @@ class SalleSocket {
 				}
 			} else if (e.de !== this.proprietaire) {
 				return
-			}
-			if (e.type === 'sallesupprimee') {
-				this._quitterSalleSupprimee()
 			}
 			this._local(e.type, ...args)
 		}))
@@ -422,8 +430,9 @@ class SalleSocket {
 		await this._diffuserAuxAutres('salleouverte', { salle: this.salle, titre: d.titre, options: options })
 	}
 
-	async _sallefermee () {
-		await this._diffuserAuxAutres('sallefermee')
+	async _sallefermee (d) {
+		const suppression = Number(d?.suppression) || 0
+		await this._diffuserAuxAutres('sallefermee', suppression)
 	}
 
 	async _utilisateurs (d) {
@@ -660,20 +669,6 @@ class SalleSocket {
 		if (r.absent) return this._local('erreursalle')
 		if (!r.ecrire) return
 		await this._diffuserATous('reponsecomptabilisee', { identifiant: identifiant, type: type, points: points, repondant: r.repondant, indexQuestion: indexQuestion, ouverture: ouverture })
-	}
-
-	// Deletes the Playroom and everything in it, after telling the Players.
-	async _supprimersalle () {
-		const salle = this.salle
-		await this._diffuserAuxAutres('sallesupprimee')
-		if (this.connexion) {
-			await onDisconnect(ref(db, cheminSalle(salle, 'presence', this.uid, this.connexion))).cancel().catch(() => {})
-		}
-		this._arreterEcoute()
-		await remove(ref(db, 'salles/' + salle))
-		this.salle = ''
-		this.proprietaire = ''
-		this._local('sallesupprimee')
 	}
 
 	async _score (d) {

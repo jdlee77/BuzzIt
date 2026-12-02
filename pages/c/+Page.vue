@@ -159,8 +159,12 @@
 				</div>
 			</header>
 
-			<div id="conteneur" tabindex="-1" class="ascenseur avec-footer">
+			<div id="conteneur" tabindex="-1" class="ascenseur">
 				<div class="section">
+					<p class="avertissement-suppression" role="status" v-if="suppression > 0">
+						<i class="material-icons" aria-hidden="true">schedule</i>
+						<span>{{ $t('suppressionDans', { temps: compteARebours }) }} {{ $t('telechargerSiBesoin') }}</span>
+					</p>
 					<div class="informations">
 						<span>{{ $t('telechargerResultats') }}</span>
 						<button type="button" class="icone" :disabled="disabled" :title="$t('telecharger')" :aria-label="$t('telecharger')" @click="exporter"><i class="material-icons" aria-hidden="true">get_app</i></button>
@@ -200,12 +204,6 @@
 					<span class="vide" v-else>{{ $t('aucunParticipant') }}</span>
 				</div>
 			</div>
-
-			<footer>
-				<div class="section">
-					<button type="button" class="bouton danger" :disabled="disabled" @click="afficherModaleSuppression">{{ $t('supprimerSalle') }}</button>
-				</div>
-			</footer>
 		</div>
 
 		<div id="salle" v-else>
@@ -485,25 +483,6 @@
 			</div>
 		</div>
 
-		<div class="conteneur-modale" v-if="modale === 'suppression'">
-			<div id="modale-suppression" class="modale" role="alertdialog" aria-modal="true" aria-labelledby="titre-suppression" aria-describedby="texte-suppression">
-				<header>
-					<h2 id="titre-suppression" class="titre">{{ $t('supprimerSalle') }}</h2>
-					<button type="button" class="fermer" :disabled="disabledModale" :title="$t('fermer')" :aria-label="$t('fermer')" @click="fermerModale"><i class="material-icons" aria-hidden="true">close</i></button>
-				</header>
-				<div class="conteneur">
-					<div class="contenu">
-						<p id="texte-suppression">{{ $t('confirmationSupprimerSalle') }}</p>
-						<button type="button" class="lien-telecharger" :disabled="disabledModale" @click="exporter"><i class="material-icons" aria-hidden="true">get_app</i> {{ $t('telechargerAvant') }}</button>
-						<div class="actions">
-							<button type="button" class="bouton secondaire" :disabled="disabledModale" @click="fermerModale">{{ $t('annuler') }}</button>
-							<button type="button" class="bouton danger" :disabled="disabledModale" @click="supprimerSalle">{{ $t('supprimer') }}</button>
-						</div>
-					</div>
-				</div>
-			</div>
-		</div>
-
 		<Notification :notification="notification" @fermer="notification = ''" />
 
 		<Message :message="message" @elementPrecedent="definirElementPrecedent" @fermer="fermerMessage" v-if="message !== ''" />
@@ -526,6 +505,7 @@ import Notification from '#root/components/notification.vue'
 import Groupes from '#root/components/groupes.vue'
 import { maintenant } from '#root/renderer/horloge.js'
 import { prochaineOuverture, fenetreCollecte, buzzPlausible, classerBuzzs, appelSerre, formaterSecondes } from '#root/renderer/buzz.js'
+import { supprimerSalleExpiree, formaterCompteARebours } from '#root/renderer/nettoyage.js'
 
 function genererCouleurGroupe (nom) {
 	const texte = String(nom || '').trim()
@@ -592,6 +572,10 @@ export default {
 			statutQuestion: '',
 			premiereReponse: '',
 			ouverture: 0,
+			suppression: Number(this.$pageContext.pageProps.suppression) || 0,
+			instant: 0,
+			chronoSuppression: null,
+			suppressionLancee: false,
 			buzzs: [],
 			chronoCollecte: null,
 			ordreBuzz: [],
@@ -665,6 +649,9 @@ export default {
 		groupesAffiches () {
 			if (this.classement) return this.groupesClasses
 			return this.groupes.map((groupe) => ({ ...groupe, score: this.definirScore(groupe.identifiant) }))
+		},
+		compteARebours () {
+			return formaterCompteARebours(this.suppression - this.instant)
 		},
 		identifiantRepondant () {
 			return this.modeGroupes ? this.repondant : this.premiereReponse
@@ -803,6 +790,16 @@ export default {
 	},
 	mounted () {
 		document.getElementsByTagName('html')[0].setAttribute('lang', this.langue)
+		if (this.statut === 'ferme') {
+			if (this.suppression > 0) {
+				this.demarrerCompteARebours()
+			} else {
+				this.$api.post('modifier-statut-salle', { salle: this.salle, statut: 'ferme' }).then((reponse) => {
+					this.suppression = Number(reponse.data?.suppression) || 0
+					this.demarrerCompteARebours()
+				}).catch(() => {})
+			}
+		}
 		this.initialiser()
 		this.chargementPage = false
 		document.addEventListener('keydown', this.gererClavier, false)
@@ -820,6 +817,7 @@ export default {
 	beforeUnmount () {
 		clearTimeout(this.chronoAnnonce)
 		clearTimeout(this.chronoCollecte)
+		clearInterval(this.chronoSuppression)
 		this.clipboard?.destroy()
 		this.codeqr?.clear()
 		document.removeEventListener('keydown', this.gererClavier, false)
@@ -1297,17 +1295,24 @@ export default {
 				document.body.focus()
 			})
 		},
-		afficherModaleSuppression () {
-			this.elementPrecedent = (document.activeElement || document.body)
-			this.modale = 'suppression'
-			this.$nextTick(() => {
-				document.querySelector('#modale-suppression .secondaire')?.focus()
-			})
-		},
-		supprimerSalle () {
-			this.modale = ''
-			this.chargement = true
-			this.$socket.emit('supprimersalle', this.salle)
+		demarrerCompteARebours () {
+			clearInterval(this.chronoSuppression)
+			if (!this.suppression) return
+			const tic = () => {
+				this.instant = maintenant()
+				if (this.instant >= this.suppression && !this.suppressionLancee) {
+					this.suppressionLancee = true
+					clearInterval(this.chronoSuppression)
+					// Deleting triggers 'sallesupprimee', which takes the Host home.
+					supprimerSalleExpiree(this.salle).catch(() => {
+						// Clocks disagree slightly: try again shortly.
+						this.suppressionLancee = false
+						this.chronoSuppression = setInterval(tic, 2000)
+					})
+				}
+			}
+			tic()
+			this.chronoSuppression = setInterval(tic, 1000)
 		},
 		afficherModaleConfirmation () {
 			this.elementPrecedent = (document.activeElement || document.body)
@@ -1323,11 +1328,13 @@ export default {
 				identifiant: this.identifiant,
 				salle: this.salle,
 				statut: 'ferme'
-			}).then(() => {
+			}).then((reponse) => {
 				this.chargement = false
 				this.statut = 'ferme'
+				this.suppression = Number(reponse.data?.suppression) || 0
 				this.notification = this.$t('salleFermee')
-				this.$socket.emit('sallefermee', this.salle)
+				this.$socket.emit('sallefermee', { salle: this.salle, suppression: this.suppression })
+				this.demarrerCompteARebours()
 			}).catch((err) => {
 				this.chargement = false
 				if (err.response?.data === 'non_autorise') {
@@ -1504,7 +1511,7 @@ export default {
 		gererClavier (event) {
 			if (event.key === 'Escape' && this.message !== '') {
 				this.fermerMessage()
-			} else if (event.key === 'Escape' && (this.modale === 'titre' || this.modale === 'suppression' || this.modale === 'langues' || this.modale === 'code-qr' || this.modale === 'score' || this.modale === 'nom-groupe' || this.modale === 'confirmation')) {
+			} else if (event.key === 'Escape' && (this.modale === 'titre' || this.modale === 'langues' || this.modale === 'code-qr' || this.modale === 'score' || this.modale === 'nom-groupe' || this.modale === 'confirmation')) {
 				this.fermerModale()
 			} else if (event.key === 'Tab') {
 				if (this.message !== '') {
@@ -2299,27 +2306,21 @@ h3.bannis {
 	width: calc(50% - 10px);
 }
 
-#modale-suppression p {
-	font-size: 16px;
-	line-height: 1.5;
-	margin-bottom: 16px;
-}
-
-#modale-suppression .lien-telecharger {
-	display: inline-flex;
+.avertissement-suppression {
+	display: flex;
 	align-items: center;
-	gap: 6px;
-	margin-bottom: 20px;
-	color: var(--text);
-	font-size: 15px;
-	text-decoration: underline;
-	text-underline-offset: 0.2em;
-	cursor: pointer;
+	gap: 10px;
+	margin-bottom: 16px;
+	padding: 14px 20px;
+	border: 1px solid var(--amber);
+	border-radius: 12px;
+	background: rgb(255 201 77 / 0.08);
+	font-variant-numeric: tabular-nums;
 }
 
-#modale-suppression .lien-telecharger i {
-	font-size: 20px;
-	text-decoration: none;
+.avertissement-suppression i {
+	color: var(--amber);
+	font-size: 22px;
 }
 
 .modale .conteneur .bouton.secondaire {
