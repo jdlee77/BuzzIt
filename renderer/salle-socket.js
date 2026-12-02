@@ -10,6 +10,9 @@
 //   salles/$salle/presence         $uid/$connexion -> { nom, avatar }, removed on disconnect
 //   salles/$salle/evenements       events broadcast to everyone in the room
 //   salles/$salle/animateur        host-only inbox: buzzes and written answers from players
+//   salles/$salle/diagnostics      $uid -> that device's clock figures, for Nerd View
+//   salles/$salle/manches          $opening -> a round: every light-up and every buzz received
+//   salles/$salle/essais           Sync flash and Tap test runs, with each device's result
 //
 // database.rules.json enforces who may read and write each path.
 
@@ -18,7 +21,7 @@ import {
 	query, orderByKey, startAfter, endAt, runTransaction, serverTimestamp
 } from 'firebase/database'
 import { db, obtenirUtilisateur } from './firebase'
-import { demarrerHorloge, maintenant } from './horloge'
+import { demarrerHorloge, maintenant, abonnerHorloge, etatHorloge } from './horloge'
 import * as v from './validation'
 
 const cheminSalle = (salle, ...parties) => ['salles', salle, ...parties].join('/')
@@ -161,7 +164,10 @@ class SalleSocket {
 		const premiereFois = !this.dansSalle
 		this.dansSalle = true
 		await this._ecrirePresence()
-		if (premiereFois) await this._ecouterSalle()
+		if (premiereFois) {
+			await this._ecouterSalle()
+			this._partagerStatsEnContinu()
+		}
 		const instantane = await get(ref(db, cheminSalle(salle, 'presence')))
 		this._remplacerPresence(instantane.val() || {})
 		this._local('connexion', {
@@ -190,6 +196,7 @@ class SalleSocket {
 		if (!v.verifierInformations(d.nom, d.avatar)) return this._local('erreur')
 		this.profil = { nom: d.nom, avatar: d.avatar }
 		await this._ecrirePresence()
+		this._partagerStats(etatHorloge())
 		await this._diffuser('informations', [{ identifiant: this.uid, nom: d.nom, avatar: d.avatar }], true)
 	}
 
@@ -304,6 +311,7 @@ class SalleSocket {
 		this.presence = new Map()
 		this.dansSalle = false
 		this.connexion = ''
+		this.statsArmees = false
 	}
 
 	// Fire 'reconnect' after a dropped connection comes back, as Socket.IO did, and restore presence.
@@ -312,7 +320,11 @@ class SalleSocket {
 		this.desabonnementConnexion = onValue(ref(db, '.info/connected'), (instantane) => {
 			const connecte = instantane.val() === true
 			if (connecte && this.etaitConnecte === false && this.dejaConnecte) {
-				if (this.dansSalle) this._ecrirePresence().catch(() => {})
+				if (this.dansSalle) {
+					this.statsArmees = false
+					this._ecrirePresence().catch(() => {})
+					this._partagerStats(etatHorloge())
+				}
 				this._localIo('reconnect')
 			}
 			if (connecte) this.dejaConnecte = true
@@ -671,6 +683,24 @@ class SalleSocket {
 		await this._diffuserATous('reponsecomptabilisee', { identifiant: identifiant, type: type, points: points, repondant: r.repondant, indexQuestion: indexQuestion, ouverture: ouverture })
 	}
 
+	// Sync flash or Tap test, between questions (see CONTEXT.md, "Diagnostics").
+	async _essai (d) {
+		if (!['flash', 'tape'].includes(d?.type)) return this._local('erreur')
+		const moment = Number(d.moment) || 0
+		if (d.type === 'flash' && !v.verifierOuverture(moment, maintenant())) return this._local('erreur')
+		const essai = { type: d.type, debut: Math.round(maintenant()) }
+		if (d.type === 'flash') essai.moment = moment
+		const id = push(ref(db, cheminSalle(this.salle, 'essais'))).key
+		await set(ref(db, cheminSalle(this.salle, 'essais', id)), essai)
+		await this._diffuserATous('essai', { id, ...essai })
+	}
+
+	async _finessai (d) {
+		if (typeof d?.id !== 'string' || !/^[-\w]{1,40}$/.test(d.id)) return this._local('erreur')
+		await set(ref(db, cheminSalle(this.salle, 'essais', d.id, 'fin')), Math.round(maintenant()))
+		await this._diffuserATous('finessai', d.id)
+	}
+
 	async _score (d) {
 		const identifiant = d.identifiant
 		const bonus = parseInt(d.bonus)
@@ -689,6 +719,80 @@ class SalleSocket {
 		await this._diffuserATous('score', { identifiant: identifiant, bonus: bonus })
 	}
 }
+
+// ---- Nerd View: measurements every device shares (see CONTEXT.md, "Diagnostics") ----
+// These write straight to the database instead of going through emit(), so they never wait
+// behind (or delay) the game's own actions.
+
+Object.assign(SalleSocket.prototype, {
+	_partagerStatsEnContinu () {
+		this._partagerStats(etatHorloge())
+		this.desabonnements.push(abonnerHorloge((etat) => this._partagerStats(etat)))
+	},
+
+	_partagerStats (etat) {
+		if (!this.salle || !this.dansSalle || !etat?.meilleur) return
+		const reference = ref(db, cheminSalle(this.salle, 'diagnostics', this.uid))
+		const m = etat.meilleur
+		if (!this.statsArmees) {
+			this.statsArmees = true
+			onDisconnect(reference).remove().catch(() => { this.statsArmees = false })
+		}
+		set(reference, {
+			nom: String(this.profil.nom || '').slice(0, 100),
+			animateur: this.proprietaire === this.uid,
+			allerRetour: Math.round(m.allerRetour),
+			incertitude: Math.round(m.incertitude),
+			decalage: Math.round(m.decalage),
+			t: serverTimestamp()
+		}).catch(() => {})
+	},
+
+	// This phone's buzzer lit up for the opening at `ouverture` (Shared-clock ms).
+	signalerAllumage (ouverture, allume, tardif, incertitude) {
+		if (!this.salle || !Number.isInteger(ouverture) || ouverture <= 0) return
+		set(ref(db, cheminSalle(this.salle, 'manches', String(ouverture), 'allumages', this.uid)), JSON.stringify({
+			allume: Math.round(allume),
+			tardif: tardif === true,
+			incertitude: Math.round(Number(incertitude) || 0)
+		})).catch(() => {})
+	},
+
+	// Host: a buzz reached the host. `statut` is 'compte', 'rejete' or 'apres' (after the winner).
+	enregistrerBuzz (ouverture, buzz, statut) {
+		if (!this.salle || this.proprietaire !== this.uid || !Number.isInteger(ouverture) || ouverture <= 0) return
+		push(ref(db, cheminSalle(this.salle, 'manches', String(ouverture), 'buzzs')), JSON.stringify({
+			repondant: String(buzz.repondant || '').slice(0, 50),
+			identifiant: String(buzz.identifiant || '').slice(0, 50),
+			pression: Number.isFinite(buzz.pression) ? Math.round(buzz.pression) : null,
+			recu: Number.isFinite(buzz.recu) ? Math.round(buzz.recu) : null,
+			tardif: buzz.tardif === true,
+			incertitude: Math.round(Number(buzz.incertitude) || 0),
+			statut
+		})).catch(() => {})
+	},
+
+	// Host: the round's question number and, once known, its winner.
+	enregistrerManche (ouverture, champs) {
+		if (!this.salle || this.proprietaire !== this.uid || !Number.isInteger(ouverture) || ouverture <= 0) return
+		update(ref(db, cheminSalle(this.salle, 'manches', String(ouverture))), champs).catch(() => {})
+	},
+
+	envoyerResultatEssai (id, resultat) {
+		if (!this.salle || typeof id !== 'string') return Promise.resolve()
+		return set(ref(db, cheminSalle(this.salle, 'essais', id, 'resultats', this.uid)), JSON.stringify(resultat)).catch(() => {})
+	},
+
+	// Nerd View: follows device stats, rounds and tests. `rappel(partie, valeur)` gets each
+	// part as it changes. Returns a function that stops listening.
+	ecouterDiagnostics (rappel) {
+		if (!this.salle) return () => {}
+		const arrets = ['diagnostics', 'manches', 'essais'].map((partie) => onValue(ref(db, cheminSalle(this.salle, partie)), (instantane) => {
+			rappel(partie, instantane.val() || {})
+		}, () => {}))
+		return () => arrets.forEach((arreter) => arreter())
+	}
+})
 
 const instantaneCles = (instantane) => {
 	const cles = []

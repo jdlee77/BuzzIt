@@ -33,6 +33,17 @@ The Winner is the Player who physically pressed first, not whose Buzz reached th
 
 `tests/e2e/latence.cjs` checks this with simulated slow connections and wrong device clocks.
 
+## Nerd View
+
+The small **Nerd View** button in the footer (on the host and player screens) shows how all of this works while you play: this device's Shared clock and clock error with a live chart, a table of every device in the room, a timeline of every round (when each buzzer lit up, was pressed and reached the host), and the formulas with live numbers. It's remembered per device and doesn't change the game.
+
+Between questions the host can run two calibration tests from it:
+
+- **Sync flash**: three seconds later every screen flashes white (and beeps, if sound is on) at the same Shared-clock moment. Film the phones in slow motion to see how close they are.
+- **Tap test**: drop a book on all the phones at once, five times, using the buzzer. Each phone shows how far ahead of or behind the middle phone it registers taps. This is mostly touch-screen delay, which is never corrected, so the result is for information only.
+
+**Download diagnostics** saves every measurement as CSV. All of it is stored in the Playroom and deleted with it. `tests/e2e/nerd-view.cjs` checks Nerd View end to end.
+
 ## Automatic cleanup
 
 When the Host closes a Playroom, everyone sees a countdown: five minutes later the Playroom and all its data are deleted, so the database doesn't fill up with old games. The Host can download the results until then.
