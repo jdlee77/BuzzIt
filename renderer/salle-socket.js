@@ -18,6 +18,7 @@ import {
 	query, orderByKey, startAfter, endAt, runTransaction, serverTimestamp
 } from 'firebase/database'
 import { db, obtenirUtilisateur } from './firebase'
+import { demarrerHorloge, maintenant } from './horloge'
 import * as v from './validation'
 
 const cheminSalle = (salle, ...parties) => ['salles', salle, ...parties].join('/')
@@ -109,6 +110,7 @@ class SalleSocket {
 			const utilisateur = await obtenirUtilisateur()
 			this.uid = utilisateur.uid
 			this._surveillerConnexion()
+			demarrerHorloge()
 		}
 		switch (evenement) {
 		case 'modifierlangue':
@@ -265,6 +267,7 @@ class SalleSocket {
 				if (!e || !['reponse', 'texte'].includes(e.type)) return
 				const donnees = v.analyserJSON(e.args, null)
 				if (!donnees || donnees.identifiant !== e.de || donnees.salle !== salle) return
+				if (e.type === 'reponse') donnees.recu = typeof e.t === 'number' ? e.t : null
 				this._local(e.type, donnees)
 			}))
 			this._nettoyerAnciensEvenements(salle).catch(() => {})
@@ -523,6 +526,8 @@ class SalleSocket {
 			donnees.statutQuestion = 'question'
 			donnees.premiereReponse = ''
 			donnees.repondant = ''
+			donnees.ouverture = 0
+			donnees.ordreBuzz = []
 			donnees.reponses.push([])
 			donnees.resultats.push([])
 			while (donnees.reponses.length < indexQuestion + 1) donnees.reponses.push([])
@@ -534,13 +539,16 @@ class SalleSocket {
 		await this._diffuserATous('question', indexQuestion)
 	}
 
-	async _reponses () {
+	async _reponses (d) {
+		const ouverture = Number(d?.ouverture)
+		if (!v.verifierOuverture(ouverture, maintenant())) return this._local('erreur')
 		const r = await this._modifierDonnees((donnees) => {
 			donnees.statutQuestion = 'reponses'
+			donnees.ouverture = ouverture
 			return { ecrire: true }
 		})
 		if (r.absent) return this._local('erreursalle')
-		await this._diffuserATous('reponses')
+		await this._diffuserATous('reponses', ouverture)
 	}
 
 	async _premierereponse (d) {
@@ -548,6 +556,8 @@ class SalleSocket {
 		const repondant = d.repondant === undefined ? '' : d.repondant
 		const indexQuestion = d.indexQuestion
 		if (!v.verifierIdentifiant(identifiant) || !v.verifierChaine(repondant, v.longueurMaxIdentifiant) || !Number.isInteger(indexQuestion)) return this._local('erreur')
+		const ordre = v.normaliserOrdre(d.ordre === undefined ? [] : d.ordre)
+		if (!ordre) return this._local('erreur')
 		const r = await this._modifierDonnees((donnees) => {
 			const premiereReponse = typeof donnees.premiereReponse === 'string' ? donnees.premiereReponse : ''
 			const repondantActuel = typeof donnees.repondant === 'string' ? donnees.repondant : ''
@@ -564,13 +574,14 @@ class SalleSocket {
 			if (!reponseValide) return { refusee: { premiereReponse: premiereReponse, repondant: repondantActuel } }
 			donnees.premiereReponse = identifiant
 			donnees.repondant = repondant
+			donnees.ordreBuzz = ordre
 			donnees.reponses[indexQuestion].push(identifiant)
 			return { ecrire: true }
 		})
 		if (r.absent) return this._local('erreursalle')
 		if (r.deja) return
 		if (r.refusee) return this._local('reponserefusee', r.refusee)
-		await this._diffuserATous('premierereponse', identifiant, repondant)
+		await this._diffuserATous('premierereponse', identifiant, repondant, ordre)
 	}
 
 	async _texteenvoye (d) {
@@ -596,19 +607,26 @@ class SalleSocket {
 
 	async _reponseannulee (d) {
 		if (!v.verifierIdentifiant(d.identifiant)) return this._local('erreur')
+		// When buzzing goes on (a wrong answer without a penalty), buzzers reopen together at a scheduled time.
+		const ouverture = d.ouverture === undefined ? 0 : Number(d.ouverture)
+		if (ouverture !== 0 && !v.verifierOuverture(ouverture, maintenant())) return this._local('erreur')
 		const r = await this._modifierDonnees((donnees) => {
 			donnees.premiereReponse = ''
 			donnees.repondant = ''
+			donnees.ordreBuzz = []
+			if (ouverture !== 0) donnees.ouverture = ouverture
 			return { ecrire: true }
 		})
 		if (r.absent) return this._local('erreursalle')
-		await this._diffuserATous('reponseannulee', d.identifiant)
+		await this._diffuserATous('reponseannulee', d.identifiant, ouverture)
 	}
 
 	async _reponsecomptabilisee (d) {
 		const { identifiant, type, indexQuestion } = d
 		const points = parseInt(d.points)
 		if (!v.verifierIdentifiant(identifiant) || !['bonne-reponse', 'mauvaise-reponse'].includes(type) || !v.verifierPoints(points) || !Number.isInteger(indexQuestion)) return this._local('erreur')
+		const ouverture = type === 'mauvaise-reponse' ? Number(d.ouverture) : 0
+		if (type === 'mauvaise-reponse' && !v.verifierOuverture(ouverture, maintenant())) return this._local('erreur')
 		const r = await this._modifierDonnees((donnees) => {
 			const repondant = typeof donnees.repondant === 'string' && donnees.repondant !== '' ? donnees.repondant : identifiant
 			if (!Array.isArray(donnees.resultats) || !Array.isArray(donnees.resultats[indexQuestion])) return {}
@@ -617,13 +635,15 @@ class SalleSocket {
 			} else {
 				donnees.premiereReponse = ''
 				donnees.repondant = ''
+				donnees.ouverture = ouverture
+				donnees.ordreBuzz = []
 			}
 			donnees.resultats[indexQuestion].push({ identifiant: identifiant, points: points, repondant: repondant })
 			return { ecrire: true, repondant }
 		})
 		if (r.absent) return this._local('erreursalle')
 		if (!r.ecrire) return
-		await this._diffuserATous('reponsecomptabilisee', { identifiant: identifiant, type: type, points: points, repondant: r.repondant, indexQuestion: indexQuestion })
+		await this._diffuserATous('reponsecomptabilisee', { identifiant: identifiant, type: type, points: points, repondant: r.repondant, indexQuestion: indexQuestion, ouverture: ouverture })
 	}
 
 	async _score (d) {

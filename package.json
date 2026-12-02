@@ -22,7 +22,8 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "test:regles": "npx -y firebase-tools@14 emulators:exec --only auth,database --project demo-buzzit \"node tests/regles.cjs\""
+    "test:regles": "npx -y firebase-tools@14 emulators:exec --only auth,database --project demo-buzzit \"node tests/regles.cjs\"",
+    "test:unitaires": "node --test tests/buzz.test.mjs"
   },
   "type": "module",
   "dependencies": {

@@ -39,10 +39,20 @@ export default [
 		}
 	},
 	{
-		files: ['*.config.{js,mjs,cjs}', 'tests/**/*.cjs'],
+		files: ['*.config.{js,mjs,cjs}', 'tests/**/*.{cjs,mjs}'],
 		languageOptions: {
 			globals: {
 				...globals.node
+			}
+		}
+	},
+	{
+		// Browser tests run some code inside the pages.
+		files: ['tests/e2e/**/*.cjs'],
+		languageOptions: {
+			globals: {
+				...globals.node,
+				...globals.browser
 			}
 		}
 	}

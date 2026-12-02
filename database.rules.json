@@ -42,10 +42,18 @@
             "$connexion": {
               ".write": "auth != null && auth.uid === $uid && root.child('salles').child($salle).child('proprietaire').exists()",
               ".validate": "newData.hasChildren(['nom', 'avatar', 't'])",
-              "nom": { ".validate": "newData.isString() && newData.val().length <= 100" },
-              "avatar": { ".validate": "newData.isString() && newData.val().length <= 30000" },
-              "t": { ".validate": "newData.isNumber()" },
-              "$autre": { ".validate": false }
+              "nom": {
+                ".validate": "newData.isString() && newData.val().length <= 100"
+              },
+              "avatar": {
+                ".validate": "newData.isString() && newData.val().length <= 30000"
+              },
+              "t": {
+                ".validate": "newData.isNumber()"
+              },
+              "$autre": {
+                ".validate": false
+              }
             }
           }
         },
@@ -54,12 +62,24 @@
           "$id": {
             ".write": "auth != null && !data.exists() && newData.child('de').val() === auth.uid && root.child('salles').child($salle).child('proprietaire').exists() && (newData.child('type').val() === 'informations' || root.child('salles').child($salle).child('proprietaire').val() === auth.uid)",
             ".validate": "newData.hasChildren(['type', 'args', 'de', 't'])",
-            "type": { ".validate": "newData.isString() && newData.val().length <= 40" },
-            "args": { ".validate": "newData.isString() && newData.val().length <= 70000" },
-            "de": { ".validate": "newData.isString()" },
-            "exclure": { ".validate": "newData.isBoolean()" },
-            "t": { ".validate": "newData.isNumber()" },
-            "$autre": { ".validate": false }
+            "type": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "args": {
+              ".validate": "newData.isString() && newData.val().length <= 70000"
+            },
+            "de": {
+              ".validate": "newData.isString()"
+            },
+            "exclure": {
+              ".validate": "newData.isBoolean()"
+            },
+            "t": {
+              ".validate": "newData.isNumber()"
+            },
+            "$autre": {
+              ".validate": false
+            }
           }
         },
         "animateur": {
@@ -67,13 +87,30 @@
           "$id": {
             ".write": "auth != null && !data.exists() && newData.child('de').val() === auth.uid && root.child('salles').child($salle).child('proprietaire').exists()",
             ".validate": "newData.hasChildren(['type', 'args', 'de', 't'])",
-            "type": { ".validate": "newData.val() === 'reponse' || newData.val() === 'texte'" },
-            "args": { ".validate": "newData.isString() && newData.val().length <= 6000" },
-            "de": { ".validate": "newData.isString()" },
-            "t": { ".validate": "newData.isNumber()" },
-            "$autre": { ".validate": false }
+            "type": {
+              ".validate": "newData.val() === 'reponse' || newData.val() === 'texte'"
+            },
+            "args": {
+              ".validate": "newData.isString() && newData.val().length <= 6000"
+            },
+            "de": {
+              ".validate": "newData.isString()"
+            },
+            "t": {
+              ".validate": "newData.isNumber()"
+            },
+            "$autre": {
+              ".validate": false
+            }
           }
         }
+      }
+    },
+    "horloges": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.val() === now"
       }
     }
   }
