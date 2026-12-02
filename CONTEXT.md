@@ -65,3 +65,25 @@ _Avoid_: Tie, draw
 **Buzz order**:
 The list of a question's Buzzes by Press time, with their Margins, shown to everyone once the Winner is declared.
 _Avoid_: Leaderboard, results, classement
+
+## Diagnostics
+
+**Nerd View**:
+An optional mode, switched on per device, that keeps the game playable while showing how it works: every device's clock and connection figures, the judging math with live numbers, and the calibration tools.
+_Avoid_: Debug mode, diagnostics page, nerd stuff
+
+**Clock error**:
+How far a device's Shared-clock reading may be off, in milliseconds.
+_Avoid_: Uncertainty, accuracy, incertitude
+
+**Touch delay**:
+The time a device takes between a finger touching the screen and the press being registered. It differs between phones and is not corrected by the Shared clock.
+_Avoid_: Input lag, latency
+
+**Sync flash**:
+A calibration in which every device flashes, and beeps if its sound is on, at the same scheduled Shared-clock moment, so it can be filmed and compared.
+_Avoid_: Flash test, sync test
+
+**Tap test**:
+A calibration in which several devices are pressed at the same instant, for example by dropping a book on them, to measure differences in Touch delay.
+_Avoid_: Book test, drop test
